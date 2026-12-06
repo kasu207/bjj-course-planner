@@ -1,0 +1,130 @@
+/* Look: a competition scoreboard at the edge of the mat. Mat blue as the field, white,
+   signal yellow as the only accent. Readable from two metres; no decoration that costs
+   attention mid-round. */
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#eef2f7, #08182b);
+  --panel: light-dark(#ffffff, #0f2744);
+  --ink: light-dark(#0b1a2c, #eef3f9);
+  --mute: light-dark(#4a5b70, #9fb3c8);
+  --line: light-dark(#d4dde8, #1f3c60);
+  --mat: #123a66;
+  --sig: #ffcc1f;
+  --warn: #ff5a36;
+  --ok: #3fc27a;
+  --display: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Barlow", system-ui, sans-serif; overflow-x: clip; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
+button, select { font: 600 16px "Barlow", sans-serif; min-height: 44px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); padding: 8px 16px; cursor: pointer; }
+/* touch-action stops the double-tap zoom delay on phones; a mistap mid-round costs seconds. */
+button, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, select:focus-visible { outline: 3px solid var(--sig); outline-offset: 2px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 14px, env(safe-area-inset-right)) 0 max(4vw, 14px, env(safe-area-inset-left)); }
+
+/* Header with session picker */
+.top { background: var(--mat); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 0 12px; }
+.top-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.top h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 800; }
+.sub { margin: 2px 0 0; color: #c7d6ea; font-size: 15px; }
+#wakelock { background: transparent; color: #fff; border-color: #3d6a9e; }
+#wakelock.on { background: var(--ok); border-color: var(--ok); color: #06210f; }
+.session-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 10px; }
+.session-row label { font-weight: 600; color: #c7d6ea; }
+.session-row select { flex: 1 1 260px; max-width: 520px; background: #0c2c50; color: #fff; border-color: #3d6a9e; }
+.status { font-weight: 600; font-size: 14px; border-radius: 8px; padding: 2px 10px; background: #2b4a6e; }
+.status.current { background: var(--ok); color: #06210f; }
+.status.upcoming { background: var(--sig); color: #1a1400; }
+
+/* Game tabs scroll sideways on phones */
+.tabs { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 12px 0 4px; }
+.tabs button { flex: none; scroll-snap-align: start; white-space: nowrap; }
+.tabs button[aria-selected="true"] { background: var(--sig); border-color: var(--sig); color: #1a1400; }
+
+/* Clock: the main picture */
+.clock { background: var(--mat); color: #fff; border-radius: 18px; padding: clamp(18px, 3vw, 32px); margin-top: 12px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px 32px; align-items: center; }
+.clock.rest { background: #2b3b4d; }
+.clock.done { background: #1c5a3a; }
+.meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; font-size: 20px; color: #c7d6ea; }
+.meta b { font-family: var(--display); font-size: 30px; color: #fff; }
+.phase { display: inline-block; background: var(--sig); color: #1a1400; font-weight: 600; border-radius: 8px; padding: 2px 10px; font-size: 17px; }
+.phase.alt { background: var(--warn); color: #fff; }
+.time { font-family: var(--display); font-size: clamp(84px, 17vw, 190px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.time.hot { color: var(--sig); }
+.rule { font-size: clamp(19px, 2.2vw, 24px); line-height: 1.4; margin: 10px 0 0; }
+.ctl { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.ctl button { background: transparent; color: #fff; border-color: #4a76a8; }
+.ctl .go { background: var(--sig); border-color: var(--sig); color: #1a1400; min-width: 140px; font-size: 19px; }
+.rounds { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rounds button { width: 100%; text-align: left; background: transparent; color: #c7d6ea; border-color: #2f5b8c; font-weight: 400; }
+.rounds button.cur { border-color: var(--sig); color: #fff; background: rgba(255, 204, 31, 0.08); }
+.rounds b { font-family: var(--display); font-weight: 800; color: #fff; margin-right: 8px; }
+
+/* Game card */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: clamp(16px, 2.5vw, 26px); margin: 16px 0; }
+.card h2 { font-size: clamp(30px, 3.6vw, 42px); font-weight: 800; text-wrap: balance; }
+.card h3 { font-size: 22px; font-weight: 600; margin: 20px 0 6px; }
+.card ul { margin: 0; padding-left: 20px; }
+.card li { margin: 5px 0; }
+.lead { font-size: 18px; color: var(--mute); margin: 8px 0 0; max-width: 70ch; }
+.card .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding: 0; list-style: none; }
+.card .chips li { margin: 0; font-size: 14px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--mute); }
+.duo, .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 32px; }
+.duo { margin-top: 16px; gap: 12px; }
+.duo > div { border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.card .duo h3 { margin: 0 0 4px; }
+.q { font-size: 19px; font-weight: 600; margin: 6px 0; }
+.safe { border-left: 4px solid var(--warn); padding-left: 12px; }
+.notes summary { font-family: var(--display); font-size: 24px; font-weight: 600; cursor: pointer; }
+
+/* Dock: appears when the big clock scrolls out of view, so the coach can read the game
+   card and still see the time and reach Start/Pause with the thumb. */
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; gap: 12px; align-items: center; background: var(--mat); color: #fff; padding: 10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.25); }
+.dock[hidden] { display: none; }
+.dock-time { flex: 1; display: flex; align-items: baseline; gap: 10px; background: transparent; border: 0; color: #fff; padding: 0; text-align: left; }
+.dock-time span { font-family: var(--display); font-size: 44px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.dock-time small { font-size: 15px; color: #c7d6ea; font-weight: 600; }
+.dock .go { background: var(--sig); border-color: var(--sig); color: #1a1400; min-width: 132px; min-height: 56px; font-size: 20px; }
+
+@media (max-width: 760px) {
+  .clock, .cols { grid-template-columns: 1fr; }
+}
+
+/* Phone first: this is the device on the mat. */
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .top { padding-bottom: 10px; }
+  .top h1 { font-size: 22px; }
+  .sub { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .top-row { flex-wrap: nowrap; }
+  #wakelock { font-size: 13px; padding: 6px 10px; max-width: 46%; line-height: 1.2; }
+  .session-row { margin-top: 8px; }
+  .session-row label { display: none; }
+  .session-row select { font-size: 15px; padding: 8px 10px; }
+  .tabs { position: sticky; top: 0; z-index: 10; background: var(--bg); margin: 0 calc(-1 * max(4vw, 14px)); padding: 10px max(4vw, 14px) 8px; }
+  .tabs button { padding: 8px 14px; }
+  .clock { padding: 16px; border-radius: 14px; margin-top: 8px; gap: 14px; }
+  .meta { font-size: 17px; }
+  .meta b { font-size: 26px; }
+  .time { font-size: clamp(96px, 32vw, 190px); }
+  .rule { font-size: 19px; }
+  .ctl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ctl button { padding: 8px 6px; }
+  .ctl .go { grid-column: 1 / -1; min-height: 64px; font-size: 22px; }
+  .ctl #sound { grid-column: 1 / -1; min-height: 40px; font-size: 14px; }
+  .rounds button { padding: 8px 10px; font-size: 15px; }
+  .card { padding: 16px; border-radius: 14px; }
+  .card h2 { font-size: 28px; }
+  .card h3 { font-size: 20px; margin-top: 16px; }
+  .lead { font-size: 16px; }
+  .q { font-size: 17px; }
+  .duo { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

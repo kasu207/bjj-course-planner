@@ -1,0 +1,20 @@
+{
+  "id": "2026-12-07-nogi-konzeptspiele",
+  "date": "2026-12-07",
+  "startTime": "19:00",
+  "durationMin": 60,
+  "rollingMin": 30,
+  "title": "No-Gi Konzeptspiele",
+  "theme": "Querschnitt: Head Control, Guard, Sweeps, Back Take",
+  "format": "no-gi",
+  "participants": 8,
+  "games": [
+    "fuesse-folgen",
+    "kopf-und-ellbogen",
+    "drei-ziele",
+    "huefte-auf-die-matte",
+    "hinter-die-ellbogen",
+    "prinzipien-punkte",
+    "abschluss-rolling"
+  ]
+}

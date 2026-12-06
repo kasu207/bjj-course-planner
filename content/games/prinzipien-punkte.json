@@ -1,0 +1,50 @@
+{
+  "id": "prinzipien-punkte",
+  "title": "Spiel 5 – Prinzipien-Punkte",
+  "shortTitle": "Spiel 5",
+  "durationLabel": "7 min",
+  "lead": "Offenes Spiel von den Knien. Jedes Prinzip zählt einen Punkt, die halbe Gruppe beobachtet und zählt.",
+  "setup": "2 Paare rollen, 2 Paare beobachten mit Strichliste. Wechsel nach 3 Minuten. Kein Reset, keine Submissions.",
+  "roles": [
+    {
+      "label": "Punkte",
+      "text": "Je 1 Punkt: Head Control 3 s · Hüfte des Partners auf der Matte · Stand-up aus Bottom · Chest-to-Chest 3 s · hinter dem Ellbogen und Chest-to-Back."
+    },
+    {
+      "label": "Wertung",
+      "text": "Gemischte Paare: Punkte des Anfängers zählen doppelt. Fortgeschrittene nach Bedarf mit Handicap aus Spiel 2 bis 4."
+    }
+  ],
+  "rounds": [
+    {
+      "durationSec": 180,
+      "rule": "Gruppe 1 rollt, Gruppe 2 zählt."
+    },
+    {
+      "durationSec": 180,
+      "rule": "Gruppe 2 rollt, Gruppe 1 zählt."
+    }
+  ],
+  "principles": [
+    "protect-the-head",
+    "hips-to-mat",
+    "just-stand-up",
+    "chest-to-torso",
+    "behind-the-elbows"
+  ],
+  "constraintLevers": [
+    "task",
+    "individual"
+  ],
+  "questions": [
+    "Welches Prinzip kam am häufigsten vor, welches gar nicht?"
+  ],
+  "tips": [
+    "Jedem Beobachter genau einen Spieler zuteilen, nicht ein Paar.",
+    "Beobachter ordnen nur zu, sie kommentieren nicht während der Runde.",
+    "Nach beiden Runden fragen, welches Prinzip fehlte."
+  ],
+  "adjustments": [],
+  "safety": "Abstand halten. Am Mattenrand stoppen und zur Mitte rücken.",
+  "successCriteria": "Beobachter ordnen Ereignisse ohne Nachfrage zu. Mindestens 3 von 5 Kategorien pro Spieler."
+}

@@ -1,0 +1,118 @@
+import { z } from "zod";
+
+// Content is authored by hand (and by Claude via /new-game). Strict schemas turn a typo
+// in a JSON file into a failed build instead of a blank game card on the mat.
+
+const id = z
+  .string()
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "ids are kebab-case so they can double as file names and URL hashes");
+
+const text = z.string().trim().min(1);
+
+export const constraintLever = z.enum(["task", "environment", "individual"]);
+
+export const principleSchema = z
+  .object({
+    id,
+    title: text,
+    summary: text,
+  })
+  .strict();
+
+export const roundSchema = z
+  .object({
+    durationSec: z.number().int().positive(),
+    rule: text,
+    switchAtSec: z.number().int().positive().optional(),
+    restSec: z.number().int().nonnegative().optional(),
+  })
+  .strict()
+  .refine((r) => r.switchAtSec === undefined || r.switchAtSec < r.durationSec, {
+    message: "switchAtSec must fall inside the round, otherwise the switch signal never fires",
+    path: ["switchAtSec"],
+  });
+
+export const roleSchema = z.object({ label: text, text }).strict();
+
+export const gameSchema = z
+  .object({
+    id,
+    title: text,
+    shortTitle: text,
+    durationLabel: text,
+    lead: text,
+    setup: text,
+    roles: z.tuple([roleSchema, roleSchema]),
+    rounds: z.array(roundSchema).min(1),
+    rotation: text.optional(),
+    principles: z.array(id).min(1),
+    constraintLevers: z.array(constraintLever).min(1),
+    questions: z.array(text).min(1),
+    tips: z.array(text).min(1),
+    adjustments: z.array(text),
+    safety: text,
+    successCriteria: text,
+  })
+  .strict();
+
+// Dates stay plain local strings: a training at 19:00 in Halle is 19:00 on the mat,
+// and converting through UTC would shift sessions near midnight to the wrong day.
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "date as YYYY-MM-DD");
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "time as HH:MM");
+
+export const sessionSchema = z
+  .object({
+    id,
+    date: isoDate,
+    startTime: clockTime,
+    durationMin: z.number().int().positive(),
+    rollingMin: z.number().int().nonnegative().optional(),
+    title: text,
+    theme: text.optional(),
+    format: z.enum(["gi", "no-gi"]),
+    participants: z.number().int().positive().optional(),
+    games: z.array(id).min(1),
+    notes: z.array(text).optional(),
+  })
+  .strict();
+
+export const principlesFileSchema = z.array(principleSchema).min(1);
+
+export type Principle = z.infer<typeof principleSchema>;
+export type Round = z.infer<typeof roundSchema>;
+export type Game = z.infer<typeof gameSchema>;
+export type Session = z.infer<typeof sessionSchema>;
+
+export interface ContentBundle {
+  principles: Principle[];
+  games: Game[];
+  sessions: Session[];
+}
+
+/**
+ * Checks what a single schema cannot: references between files.
+ * Shared by the build-time validator and the runtime loader so both reject the same content.
+ */
+export function crossCheck(bundle: ContentBundle): string[] {
+  const errors: string[] = [];
+  const principleIds = new Set(bundle.principles.map((p) => p.id));
+  const gameIds = new Set<string>();
+
+  for (const game of bundle.games) {
+    if (gameIds.has(game.id)) errors.push(`duplicate game id "${game.id}"`);
+    gameIds.add(game.id);
+    for (const p of game.principles) {
+      if (!principleIds.has(p)) errors.push(`game "${game.id}" references unknown principle "${p}"`);
+    }
+  }
+
+  const sessionIds = new Set<string>();
+  for (const session of bundle.sessions) {
+    if (sessionIds.has(session.id)) errors.push(`duplicate session id "${session.id}"`);
+    sessionIds.add(session.id);
+    for (const g of session.games) {
+      if (!gameIds.has(g)) errors.push(`session "${session.id}" references unknown game "${g}"`);
+    }
+  }
+  return errors;
+}

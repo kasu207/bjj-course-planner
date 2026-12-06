@@ -1,0 +1,57 @@
+{
+  "id": "kopf-und-ellbogen",
+  "title": "Spiel 1 – Kopf & Ellbogen",
+  "shortTitle": "Spiel 1",
+  "durationLabel": "8 min",
+  "lead": "Von den Knien aus: Head Control und offene Ellbogen entscheiden über die Position, bevor jemand am Boden liegt.",
+  "setup": "Beide knien frontal, Handkontakt. Ziel für beide: Kontrolle gewinnen, ohne kontrolliert zu werden.",
+  "roles": [
+    {
+      "label": "Punkte klein",
+      "text": "1 Punkt Head Control (Collar Tie) 3 s. 1 Punkt Underhook (Hand am Schulterblatt)."
+    },
+    {
+      "label": "Punkte groß",
+      "text": "3 Punkte: hinter den Ellbogen und Chest-to-Back. Danach Reset."
+    }
+  ],
+  "rounds": [
+    {
+      "durationSec": 120,
+      "rule": "Freies Spiel nach den Punkteregeln."
+    },
+    {
+      "durationSec": 120,
+      "rule": "Underhook kassiert: Ellbogen innerhalb 3 s schließen, dann verfällt der Punkt."
+    },
+    {
+      "durationSec": 120,
+      "rule": "Keine Hände an den Kopf. Stirn als Frame gegen Schulter oder Brust erlaubt."
+    }
+  ],
+  "rotation": "Partnerwechsel nach jeder Runde",
+  "principles": [
+    "protect-the-head",
+    "elbows-close",
+    "behind-the-elbows",
+    "head-fifth-limb"
+  ],
+  "constraintLevers": [
+    "task"
+  ],
+  "questions": [
+    "Was ist mit deiner Haltung passiert, als er Head Control hatte?",
+    "Was musste vorher passieren, damit der Weg zum Back Take frei war?"
+  ],
+  "tips": [
+    "Kommt niemand zum Rücken, frage: Wo steht sein Ellbogen gerade?",
+    "Kopf-an-Kopf-Stöße sofort stoppen.",
+    "In Runde 3 lobend benennen, wer die Stirn als Frame nutzt."
+  ],
+  "adjustments": [
+    "Fortgeschrittene gegen Anfänger: nur die 3-Punkte-Aktion zählt.",
+    "Anfänger gegen Fortgeschrittene: 2-on-1 an einem Arm erlaubt."
+  ],
+  "safety": "Nicht ruckartig am Nacken ziehen. Kopfdruck nur langsam auf Schulter oder Brust, nie ins Gesicht.",
+  "successCriteria": "Runde 3 hat mehr 3-Punkte-Aktionen als Runde 1. Head Control wird gelöst, bevor angegriffen wird."
+}

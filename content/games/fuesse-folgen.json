@@ -1,0 +1,57 @@
+{
+  "id": "fuesse-folgen",
+  "title": "Spiel 0 – Füße folgen",
+  "shortTitle": "Spiel 0",
+  "durationLabel": "Warm-up · 6 min",
+  "lead": "Bottom-Player setzen die Füße wie Hände ein und halten den Top-Player vor den Knien, ohne Hände.",
+  "setup": "A liegt auf dem Rücken, B steht außerhalb der Beinreichweite.",
+  "roles": [
+    {
+      "label": "B · Top-Player",
+      "text": "Geht um A herum und berührt mit einer Hand A's Schulter. Kein Greifen, kein Druck, nur Tempo und Winkel. 1 Punkt pro Berührung, dann einen Schritt zurück."
+    },
+    {
+      "label": "A · Bottom-Player",
+      "text": "Hände vor der Brust gekreuzt. Dreht sich auf der Hüfte und hält Füße und Knie zwischen sich und B."
+    }
+  ],
+  "rounds": [
+    {
+      "durationSec": 90,
+      "switchAtSec": 45,
+      "rule": "B geht nur um A herum."
+    },
+    {
+      "durationSec": 90,
+      "switchAtSec": 45,
+      "rule": "B darf A's Füße mit den Händen wegschieben."
+    },
+    {
+      "durationSec": 90,
+      "switchAtSec": 45,
+      "rule": "A darf B's Hüfte oder Knieinnenseite mit den Füßen berühren und wegdrücken."
+    }
+  ],
+  "principles": [
+    "feet-are-hands",
+    "in-front-of-knees"
+  ],
+  "constraintLevers": [
+    "task",
+    "individual"
+  ],
+  "questions": [
+    "Wo war dein Knie, kurz bevor er durchkam?"
+  ],
+  "tips": [
+    "Einzige Ansage: Die Knie zeigen immer zum Partner.",
+    "Achte auf Hüftdrehung statt Rückwärtsrobben und nenne gute Beispiele laut.",
+    "Bei Anfängern unten das Tempo von B drosseln, nicht die Regel ändern."
+  ],
+  "adjustments": [
+    "A Anfänger, B fortgeschritten: B geht nur, kein Springen.",
+    "A fortgeschritten: ein Fuß bleibt auf der Matte, nur der andere arbeitet."
+  ],
+  "safety": "Kein Treten, nur berühren und drücken. B bleibt aufrecht.",
+  "successCriteria": "Berührungen nehmen von Runde 1 zu 3 ab. A dreht auf der Hüfte statt zu robben."
+}

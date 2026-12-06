@@ -1,0 +1,62 @@
+{
+  "id": "drei-ziele",
+  "title": "Spiel 2 – Drei Ziele",
+  "shortTitle": "Spiel 2",
+  "durationLabel": "12 min",
+  "lead": "Der Bottom-Player hat immer mindestens einen Fuß an einem Ziel: Bizeps/Ellbogeninnenseite, Hüfte, Knieinnenseite.",
+  "setup": "A unten in Open Guard, beide Füße an Zielen. B kniet oder steht davor.",
+  "roles": [
+    {
+      "label": "B · Top-Player",
+      "text": "Brust 3 s auf A's Torso (Side Control, Mount, North-South) = 1 Pass, dann Reset. Auch 1 Punkt, wenn A länger als 2 s keinen Fuß an einem Ziel hat."
+    },
+    {
+      "label": "A · Bottom-Player",
+      "text": "Punktet nicht selbst. Ziel: möglichst wenige Passes."
+    }
+  ],
+  "rounds": [
+    {
+      "durationSec": 120,
+      "rule": "B kniet und führt mit dem Oberkörper. A darf Wrist Control nutzen. Upper-Body-Guards."
+    },
+    {
+      "durationSec": 120,
+      "rule": "Wie Runde 1, Top/Bottom getauscht."
+    },
+    {
+      "durationSec": 120,
+      "rule": "B steht und führt mit den Beinen, darf Füße wegschieben, Oberkörper nicht greifen. Lower-Body-Guards: DLR, RDLR, X-Guard."
+    },
+    {
+      "durationSec": 120,
+      "rule": "Wie Runde 3, Top/Bottom getauscht."
+    }
+  ],
+  "principles": [
+    "three-targets",
+    "feet-are-hands",
+    "connect-upper-lower",
+    "chest-to-torso"
+  ],
+  "constraintLevers": [
+    "task",
+    "individual"
+  ],
+  "questions": [
+    "Welches Ziel hat am längsten gehalten, und warum?",
+    "Als er mit den Beinen kam: Welches Ziel war besser als der Bizeps?"
+  ],
+  "tips": [
+    "Sag laut „Ziel!“, wenn ein Fuß länger als 2 s kein Ziel hat. So wird die Regel greifbar.",
+    "Ab Runde 3 nicht erklären, warum die Knieinnenseite besser ist, sondern die Leitfrage stellen.",
+    "Top-Player in Runde 3 und 4 daran erinnern, mit den Beinen zu führen."
+  ],
+  "adjustments": [
+    "A fortgeschritten: keine Hände, nur ein Fuß gleichzeitig am Ziel.",
+    "B fortgeschritten: Brust 5 s statt 3 s.",
+    "A Anfänger: Wrist Control in allen Runden."
+  ],
+  "safety": "Nicht über die Guard springen. Nie frontal gegen ein gestrecktes Knie drücken, nur seitlich an Knieinnenseite oder Oberschenkel.",
+  "successCriteria": "In Runde 3 und 4 wandern die Füße zur Knieinnenseite, ohne Ansage. Passes sinken von Runde 1 zu 2 und 3 zu 4."
+}
