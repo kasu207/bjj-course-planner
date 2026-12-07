@@ -119,16 +119,40 @@ export function pips(total: number, current: number): string {
 
 const list = (items: string[]) => `<ul class="list">${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
 
-export function roundButtons(game: Game, current: number): string {
-  return game.rounds
-    .map(
-      (r, i) =>
-        `<li><button type="button" class="${i === current ? "cur" : ""}" data-round="${i}"><b>R${i + 1} · ${clock(r.durationSec * 1000)}</b><span>${esc(r.rule)}</span></button></li>`,
-    )
+export interface RoundRow {
+  durationSec: number;
+  restSec?: number | undefined;
+  rule: string;
+  changed: boolean;
+}
+
+/** Read mode: each round jumps the clock there. Edit mode: steppers per round, nothing jumps. */
+export function roundList(rows: RoundRow[], current: number, editing: boolean): string {
+  return rows
+    .map((r, i) => {
+      const flag = r.changed ? `<em class="changed">angepasst</em>` : "";
+      const rest = r.restSec !== undefined ? ` + ${clock(r.restSec * 1000)} Erholung` : "";
+      if (!editing) {
+        return `<li><button type="button" class="${i === current ? "cur" : ""}" data-round="${i}"><b>R${i + 1} · ${clock(r.durationSec * 1000)}${esc(rest)}</b><span>${esc(r.rule)}${flag}</span></button></li>`;
+      }
+      const stepper = (field: string, label: string, sec: number) => `
+        <div class="stepper" role="group" aria-label="${label} Runde ${i + 1}">
+          <button type="button" data-step="${field}" data-round-edit="${i}" data-delta="-15" aria-label="${label} 15 Sekunden kürzer">−</button>
+          <output>${clock(sec * 1000)}</output>
+          <button type="button" data-step="${field}" data-round-edit="${i}" data-delta="15" aria-label="${label} 15 Sekunden länger">+</button>
+        </div>`;
+      return `<li class="edit-row${i === current ? " cur" : ""}">
+        <p><b>R${i + 1}</b> ${esc(r.rule)}${flag}</p>
+        <div class="steppers">
+          <span class="step-label">Runde</span>${stepper("durationSec", "Dauer", r.durationSec)}
+          ${r.restSec !== undefined ? `<span class="step-label">Erholung</span>${stepper("restSec", "Erholung", r.restSec)}` : ""}
+        </div>
+      </li>`;
+    })
     .join("");
 }
 
-export function gameCard(game: Game, slot: PlanSlot, position: number, total: number, principles: Map<string, Principle>): string {
+export function gameCard(game: Game, slot: PlanSlot, position: number, total: number, principles: Map<string, Principle>, rows: RoundRow[]): string {
   const chips = game.principles
     .map((id) => principles.get(id))
     .filter((p): p is Principle => p !== undefined)
@@ -152,8 +176,15 @@ export function gameCard(game: Game, slot: PlanSlot, position: number, total: nu
     </section>
 
     <section class="sec">
-      <h3>Runden</h3>
-      <ol class="rounds" id="round-list">${roundButtons(game, 0)}</ol>
+      <div class="sec-head">
+        <h3>Runden</h3>
+        <button type="button" class="link-btn" id="edit-times" aria-pressed="false">Zeiten anpassen</button>
+      </div>
+      <ol class="rounds" id="round-list">${roundList(rows, 0, false)}</ol>
+      <div class="edit-bar" id="edit-bar" hidden>
+        <p class="hint">Gilt für dieses Spiel auf diesem Handy, in jeder Einheit. Eine laufende Runde bleibt unverändert.</p>
+        <button type="button" class="link-btn" id="reset-times">Standard wiederherstellen</button>
+      </div>
       ${game.rotation ? `<p class="lead">${esc(game.rotation)}</p>` : ""}
     </section>
 

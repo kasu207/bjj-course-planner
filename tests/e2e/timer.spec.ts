@@ -121,3 +121,41 @@ test.describe("landscape", () => {
     expect(bottom).toBeLessThanOrEqual(page.viewportSize()!.height);
   });
 });
+
+test("round length can be adjusted on the phone and survives a reload", async ({ page }) => {
+  await open(page);
+  await page.locator("#plus").click();
+  await page.locator("#plus").click();
+  await expect(page.locator("#time")).toHaveText("2:00");
+  await expect(page.locator("#adjust-label")).toContainText("statt 1:30");
+
+  await page.locator("#edit-times").click();
+  await page.locator("[data-round-edit='1'][data-delta='-15']").click();
+  await expect(page.locator("#round-list .edit-row").nth(1).locator("output")).toHaveText("1:15");
+  await expect(page.locator("#round-list .changed")).toHaveCount(2);
+
+  await page.reload();
+  await expect(page.locator("#time")).toHaveText("2:00");
+
+  // The switch keeps its place in the middle of the longer round.
+  await page.locator("#go").click();
+  await page.clock.runFor(61_000);
+  await expect(page.locator("#phase")).toHaveText("Wechsel Top / Bottom");
+
+  await page.locator("#go").click();
+  await page.locator("#reset").click();
+  await page.locator("#edit-times").click();
+  await page.locator("#reset-times").click();
+  await expect(page.locator("#time")).toHaveText("1:30");
+  await expect(page.locator("#round-list .changed")).toHaveCount(0);
+});
+
+test("a running round keeps its length when adjusted", async ({ page }) => {
+  await open(page);
+  await page.locator("#go").click();
+  await expect(page.locator("#adjust")).toBeHidden();
+  await page.locator("#edit-times").click();
+  await page.locator("[data-round-edit='0'][data-delta='15']").click();
+  await expect(page.locator("#toast")).toBeVisible();
+  await expect(page.locator("#round-list .edit-row").first().locator("output")).toHaveText("1:30");
+});

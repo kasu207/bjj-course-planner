@@ -14,7 +14,7 @@ Wie Spiele, Einheiten und Prinzipien geschrieben werden. Das Schema in
 | `lead` | Ein Satz: Was lernen die Spieler durch dieses Spiel? |
 | `setup` | Startposition und Ausgangslage. |
 | `roles` | Genau zwei Rollen mit Label und Siegbedingung. Meist `B · Top-Player` und `A · Bottom-Player`. |
-| `rounds` | Je Runde Dauer in Sekunden, die Regel dieser Runde, optional `switchAtSec` (Wechsel Top/Bottom innerhalb der Runde) und `restSec`. Ohne `restSec` hält der Timer nach der Runde an, damit der Trainer die Leitfrage stellt; mit `restSec` läuft eine Erholung und danach automatisch die nächste Runde (Rolling). |
+| `rounds` | Je Runde Dauer in Sekunden, die Regel dieser Runde, optional `switchAtSec` (Wechsel Top/Bottom innerhalb der Runde) und `restSec`. Diese Werte sind der Standard; der Trainer kann sie in der App pro Gerät anpassen (ADR 0005). Ohne `restSec` hält der Timer nach der Runde an, damit der Trainer die Leitfrage stellt; mit `restSec` läuft eine Erholung und danach automatisch die nächste Runde (Rolling). |
 | `rotation` | Optional, z. B. `Partnerwechsel nach jeder Runde`; erscheint unter der Rundenregel. |
 | `principles` | ids aus `content/principles.json`. |
 | `constraintLevers` | `task`, `environment`, `individual`: welche Hebel das Spiel nutzt. |

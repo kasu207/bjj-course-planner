@@ -32,7 +32,7 @@ content/            Spiele, Einheiten, Prinzipien (JSON, validiert)
   sessions/<datum>-<slug>.json   eine datierte Einheit, verweist auf Spiel-ids
   principles.json   Prinzipien-Katalog, auf den Spiele verweisen
 src/content/        Schema, Loader, Einheiten-Logik (nächste Einheit, Status)
-src/timer/          Timer-State-Machine + Tests
+src/timer/          Timer-State-Machine, lokale Rundenzeit-Anpassungen + Tests
 src/platform/       Wake Lock, Signaltöne, localStorage
 src/ui/             Rendering (reine Funktionen: Daten rein, Markup raus)
 src/main.ts         Controller: hält den Zustand, verdrahtet Events
