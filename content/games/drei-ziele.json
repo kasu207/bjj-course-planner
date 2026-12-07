@@ -3,6 +3,7 @@
   "title": "Spiel 2 – Drei Ziele",
   "shortTitle": "Spiel 2",
   "durationLabel": "12 min",
+  "plannedMin": 12,
   "lead": "Der Bottom-Player hat immer mindestens einen Fuß an einem Ziel: Bizeps/Ellbogeninnenseite, Hüfte, Knieinnenseite.",
   "setup": "A unten in Open Guard, beide Füße an Zielen. B kniet oder steht davor.",
   "roles": [

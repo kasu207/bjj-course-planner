@@ -3,59 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2342">
+  <meta name="description" content="Kursplaner und Rundentimer für BJJ-Konzeptspiele">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="BJJ Planner">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <meta name="theme-color" content="#123a66">
-  <meta name="description" content="Kursplaner und Rundentimer für BJJ-Konzeptspiele">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <title>BJJ Course Planner</title>
 </head>
 <body>
-  <header class="top">
-    <div class="wrap top-row">
-      <div>
-        <h1>BJJ Course Planner</h1>
-        <p class="sub" id="session-meta">Lade Einheit …</p>
-      </div>
-      <button id="wakelock" type="button">Display wach: aus</button>
-    </div>
-    <div class="wrap session-row">
-      <label for="session">Einheit</label>
-      <select id="session"></select>
-      <span class="status" id="session-status"></span>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 18.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="bar">
+    <div class="bar-in">
+      <label class="picker">
+        <span class="picker-when"><span class="status" id="session-status"></span><span id="session-when">Einheit</span></span>
+        <span class="picker-what"><span id="session-title">Lade …</span><svg class="ico sm" aria-hidden="true"><use href="#i-chev"/></svg></span>
+        <select id="session" aria-label="Einheit wählen"></select>
+      </label>
+      <button type="button" class="icon-btn" id="sound" aria-pressed="true" aria-label="Ton"><svg class="ico" aria-hidden="true"><use id="sound-icon" href="#i-sound-on"/></svg></button>
+      <button type="button" class="icon-btn" id="wakelock" aria-pressed="false" aria-label="Display wach halten"><svg class="ico" aria-hidden="true"><use href="#i-screen"/></svg><span class="dot" id="wake-dot"></span></button>
     </div>
   </header>
 
-  <nav class="wrap" aria-label="Spiele der Einheit"><div class="tabs" id="tabs" role="tablist"></div></nav>
+  <nav class="plan" aria-label="Ablauf der Einheit"><ol class="plan-in" id="plan"></ol></nav>
 
-  <main class="wrap">
-    <section class="clock" id="clock" aria-live="polite">
-      <div>
-        <div class="meta"><span>Runde <b id="round-no">1</b> / <b id="round-total">1</b></span><span class="phase" id="phase">Bereit</span></div>
-        <div class="time" id="time">0:00</div>
-        <p class="rule" id="rule"></p>
-        <div class="ctl">
-          <button class="go" id="go" type="button">Start</button>
-          <button id="prev" type="button" aria-label="Runde zurück">&lsaquo; Runde</button>
-          <button id="reset" type="button">Reset</button>
-          <button id="next" type="button" aria-label="Nächste Runde">Runde &rsaquo;</button>
-          <button id="sound" type="button">Ton: an</button>
+  <main>
+    <section class="clock" id="clock" data-phase="ready" aria-label="Rundentimer">
+      <div class="clock-top">
+        <div class="rounds-meta"><span id="round-label">Runde 1 von 1</span><span class="pips" id="pips" aria-hidden="true"></span></div>
+        <span class="sched" id="sched"></span>
+      </div>
+      <p class="phase" id="phase">Bereit</p>
+      <div class="time" id="time">0:00</div>
+      <div class="track" aria-hidden="true"><div class="fill" id="progress"></div><div class="mark" id="switch-mark" hidden></div></div>
+      <div class="cue">
+        <p class="cue-label" id="cue-label">Ansage</p>
+        <p class="cue-text" id="cue-text"></p>
+        <p class="cue-sub" id="cue-sub" hidden></p>
+      </div>
+      <div class="ctl">
+        <button type="button" class="primary" id="go">Start</button>
+        <div class="ctl-row">
+          <button type="button" class="ghost" id="prev" aria-label="Runde zurück">&lsaquo; Runde</button>
+          <button type="button" class="ghost" id="reset">Reset</button>
+          <button type="button" class="ghost" id="next" aria-label="Nächste Runde">Runde &rsaquo;</button>
         </div>
       </div>
-      <ol class="rounds" id="rounds"></ol>
     </section>
 
-    <article class="card" id="game"></article>
-    <details class="card notes" id="notes" hidden><summary>Notizen zur Einheit</summary><ul id="notes-list"></ul></details>
+    <article class="game" id="game"></article>
+    <details class="game notes" id="notes" hidden><summary>Notizen zur Einheit</summary><ul id="notes-list"></ul></details>
   </main>
 
   <div class="dock" id="dock" hidden>
     <button type="button" class="dock-time" id="dock-jump" aria-label="Zur Uhr"><span id="dock-time">0:00</span><small id="dock-phase">Bereit</small></button>
-    <button type="button" class="go" id="dock-go">Start</button>
+    <button type="button" class="primary" id="dock-go">Start</button>
   </div>
+  <p class="toast" id="toast" role="status" hidden></p>
+  <p class="sr-only" id="announce" aria-live="assertive"></p>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

@@ -3,6 +3,7 @@
   "title": "Spiel 4 – Hinter die Ellbogen",
   "shortTitle": "Spiel 4",
   "durationLabel": "12 min",
+  "plannedMin": 12,
   "lead": "Der Back Take beginnt hinter den Ellbogen. Der Turtle-Player hält die Sacred Spaces geschlossen.",
   "setup": "A in Turtle, Ellbogen an den Knien. B seitlich, beide Hände auf A's Rücken.",
   "roles": [

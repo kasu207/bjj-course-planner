@@ -1,130 +1,178 @@
-/* Look: a competition scoreboard at the edge of the mat. Mat blue as the field, white,
-   signal yellow as the only accent. Readable from two metres; no decoration that costs
-   attention mid-round. */
+/* Look: the scoreboard at the edge of the mat.
+   - The clock is the hero and reads from two metres: one huge number, one line of rule.
+   - Colour carries state, so the coach sees the phase without reading:
+     mat blue = running, signal orange = switch now, slate = recovery, green = game over.
+   - Signal yellow is reserved for the one action that matters and the last ten seconds.
+   - Phone first; wider screens only get more air, never more chrome. */
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#eef2f7, #08182b);
-  --panel: light-dark(#ffffff, #0f2744);
-  --ink: light-dark(#0b1a2c, #eef3f9);
-  --mute: light-dark(#4a5b70, #9fb3c8);
-  --line: light-dark(#d4dde8, #1f3c60);
-  --mat: #123a66;
+  --bg: light-dark(#eef2f7, #061426);
+  --card: light-dark(#ffffff, #0c2240);
+  --ink: light-dark(#0b1a2c, #edf2f8);
+  --mute: light-dark(#4f6075, #9db2ca);
+  --line: light-dark(#d9e1eb, #1b3558);
+  --navy: #0b2342;
+  --mat: #0f3260;
+  --mat-ink: #ffffff;
+  --mat-mute: #a9bfd9;
   --sig: #ffcc1f;
+  --sig-ink: #1d1600;
   --warn: #ff5a36;
-  --ok: #3fc27a;
+  --rest: #263a52;
+  --done: #11583a;
+  --ok: #3fd07f;
   --display: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+  --text: "Barlow", system-ui, sans-serif;
+  --pad: max(16px, env(safe-area-inset-left));
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Barlow", system-ui, sans-serif; overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 var(--text); overflow-x: clip; }
 h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
-button, select { font: 600 16px "Barlow", sans-serif; min-height: 44px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); padding: 8px 16px; cursor: pointer; }
-/* touch-action stops the double-tap zoom delay on phones; a mistap mid-round costs seconds. */
-button, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-button:focus-visible, select:focus-visible { outline: 3px solid var(--sig); outline-offset: 2px; }
-.wrap { max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 14px, env(safe-area-inset-right)) 0 max(4vw, 14px, env(safe-area-inset-left)); }
+p { margin: 0; }
+button, select { font: 600 17px var(--text); color: inherit; }
+button { min-height: 48px; border-radius: 12px; border: 0; cursor: pointer; padding: 10px 16px; }
+/* touch-action removes the double-tap zoom delay; a late tap mid-round costs seconds. */
+button, select, .picker { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--sig); outline-offset: 2px; }
+.ico { width: 24px; height: 24px; flex: none; }
+.ico.sm { width: 18px; height: 18px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Header with session picker */
-.top { background: var(--mat); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 0 12px; }
-.top-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
-.top h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 800; }
-.sub { margin: 2px 0 0; color: #c7d6ea; font-size: 15px; }
-#wakelock { background: transparent; color: #fff; border-color: #3d6a9e; }
-#wakelock.on { background: var(--ok); border-color: var(--ok); color: #06210f; }
-.session-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 10px; }
-.session-row label { font-weight: 600; color: #c7d6ea; }
-.session-row select { flex: 1 1 260px; max-width: 520px; background: #0c2c50; color: #fff; border-color: #3d6a9e; }
-.status { font-weight: 600; font-size: 14px; border-radius: 8px; padding: 2px 10px; background: #2b4a6e; }
-.status.current { background: var(--ok); color: #06210f; }
-.status.upcoming { background: var(--sig); color: #1a1400; }
+/* ---------- Top bar: which session, and the two switches the coach needs ---------- */
+.bar { background: var(--navy); color: var(--mat-ink); padding-top: env(safe-area-inset-top); }
+.bar-in { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px var(--pad); }
+.picker { position: relative; flex: 1; display: grid; padding: 4px 0; cursor: pointer; }
+.picker-when { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mat-mute); font-weight: 600; white-space: nowrap; overflow: hidden; }
+.picker-when > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.picker-what { display: flex; align-items: center; gap: 4px; font-family: var(--display); font-size: 22px; font-weight: 800; line-height: 1.1; }
+.picker-what > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The native select sits invisibly on top: the OS picker is the best list UI a phone has. */
+.picker select { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 16px; }
+.status { flex: none; font-size: 12px; font-weight: 600; line-height: 1.4; border-radius: 999px; padding: 1px 8px; background: #233f63; color: var(--mat-mute); }
+.status:empty { display: none; }
+.status.current { background: var(--ok); color: #04210f; }
+.status.upcoming { background: var(--sig); color: var(--sig-ink); }
+.icon-btn { position: relative; flex: none; width: 48px; padding: 0; display: grid; place-items: center; background: transparent; color: var(--mat-ink); }
+.icon-btn[aria-pressed="false"] { color: var(--mat-mute); }
+.dot { position: absolute; right: 9px; top: 11px; width: 10px; height: 10px; border-radius: 50%; background: #5d728c; box-shadow: 0 0 0 2px var(--navy); }
+.dot.on { background: var(--ok); }
+.dot.blocked { background: var(--warn); }
 
-/* Game tabs scroll sideways on phones */
-.tabs { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 12px 0 4px; }
-.tabs button { flex: none; scroll-snap-align: start; white-space: nowrap; }
-.tabs button[aria-selected="true"] { background: var(--sig); border-color: var(--sig); color: #1a1400; }
+/* ---------- Plan strip: the evening at a glance, sticky so switching games is one tap ---------- */
+.plan { position: sticky; top: 0; z-index: 10; background: var(--navy); border-top: 1px solid #16345a; }
+.plan-in { list-style: none; margin: 0 auto; max-width: 980px; padding: 8px var(--pad) 10px; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.plan-in::-webkit-scrollbar { display: none; }
+.plan-in li { flex: none; scroll-snap-align: start; }
+.slot { display: grid; text-align: left; gap: 0; min-height: 52px; padding: 6px 12px; border-radius: 10px; background: #13305a; color: var(--mat-ink); max-width: 46vw; }
+.slot-time { font-size: 13px; color: var(--mat-mute); font-weight: 600; display: flex; align-items: center; gap: 4px; }
+.slot-name { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot.cur { background: var(--sig); color: var(--sig-ink); }
+.slot.cur .slot-time { color: #5a4600; }
+.slot.done:not(.cur) { background: transparent; box-shadow: inset 0 0 0 2px #16345a; color: var(--mat-mute); }
+.slot .ico { width: 14px; height: 14px; color: var(--ok); }
 
-/* Clock: the main picture */
-.clock { background: var(--mat); color: #fff; border-radius: 18px; padding: clamp(18px, 3vw, 32px); margin-top: 12px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px 32px; align-items: center; }
-.clock.rest { background: #2b3b4d; }
-.clock.done { background: #1c5a3a; }
-.meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; font-size: 20px; color: #c7d6ea; }
-.meta b { font-family: var(--display); font-size: 30px; color: #fff; }
-.phase { display: inline-block; background: var(--sig); color: #1a1400; font-weight: 600; border-radius: 8px; padding: 2px 10px; font-size: 17px; }
-.phase.alt { background: var(--warn); color: #fff; }
-.time { font-family: var(--display); font-size: clamp(84px, 17vw, 190px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.time.hot { color: var(--sig); }
-.rule { font-size: clamp(19px, 2.2vw, 24px); line-height: 1.4; margin: 10px 0 0; }
-.ctl { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.ctl button { background: transparent; color: #fff; border-color: #4a76a8; }
-.ctl .go { background: var(--sig); border-color: var(--sig); color: #1a1400; min-width: 140px; font-size: 19px; }
-.rounds { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.rounds button { width: 100%; text-align: left; background: transparent; color: #c7d6ea; border-color: #2f5b8c; font-weight: 400; }
-.rounds button.cur { border-color: var(--sig); color: #fff; background: rgba(255, 204, 31, 0.08); }
-.rounds b { font-family: var(--display); font-weight: 800; color: #fff; margin-right: 8px; }
+/* ---------- Clock: the hero ---------- */
+main { max-width: 980px; margin: 0 auto; padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+.clock { --state: var(--mat); background: var(--state); color: var(--mat-ink); padding: 14px var(--pad) 18px; display: grid; gap: 10px; transition: background-color 0.25s; }
+.clock[data-phase="rest"] { --state: var(--rest); }
+.clock[data-phase="done"] { --state: var(--done); }
+.clock.flash { --state: var(--warn); }
+.clock-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; color: var(--mat-mute); font-weight: 600; }
+.rounds-meta { display: flex; align-items: center; gap: 10px; }
+.pips { display: flex; gap: 5px; }
+.pips i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
+.pips i.past { background: var(--mat-ink); }
+.pips i.now { background: var(--sig); }
+.sched { white-space: nowrap; }
+.sched.late { color: var(--sig); }
+.phase { justify-self: center; font-weight: 600; font-size: 16px; padding: 3px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+.clock.flash .phase { font-family: var(--display); font-size: clamp(30px, 10vw, 48px); font-weight: 800; background: transparent; padding: 0; }
+.time { font-family: var(--display); font-weight: 800; text-align: center; line-height: 0.88; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; font-size: min(40vw, 30svh, 280px); white-space: nowrap; }
+.clock.hot .time { color: var(--sig); }
+.clock[data-phase="done"] .time { opacity: 0.3; }
+.track { position: relative; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--mat-ink); border-radius: inherit; }
+.clock.hot .fill { background: var(--sig); }
+.mark { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--sig); }
+.cue { display: grid; gap: 4px; min-height: 84px; padding-top: 4px; }
+.cue-label { font-size: 14px; font-weight: 600; color: var(--mat-mute); }
+.cue-text { font-size: clamp(20px, 5.4vw, 26px); line-height: 1.3; font-weight: 600; text-wrap: pretty; }
+.cue-sub { font-size: 16px; color: var(--mat-mute); }
+.ctl { display: grid; gap: 8px; }
+.primary { min-height: 64px; font-size: 22px; background: var(--sig); color: var(--sig-ink); border-radius: 14px; }
+.primary:active { transform: translateY(1px); }
+.ctl-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ghost { background: rgba(255, 255, 255, 0.1); color: var(--mat-ink); }
+.ghost:disabled { opacity: 0.35; cursor: default; }
 
-/* Game card */
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: clamp(16px, 2.5vw, 26px); margin: 16px 0; }
-.card h2 { font-size: clamp(30px, 3.6vw, 42px); font-weight: 800; text-wrap: balance; }
-.card h3 { font-size: 22px; font-weight: 600; margin: 20px 0 6px; }
-.card ul { margin: 0; padding-left: 20px; }
-.card li { margin: 5px 0; }
-.lead { font-size: 18px; color: var(--mute); margin: 8px 0 0; max-width: 70ch; }
-.card .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding: 0; list-style: none; }
-.card .chips li { margin: 0; font-size: 14px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--mute); }
-.duo, .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 32px; }
-.duo { margin-top: 16px; gap: 12px; }
-.duo > div { border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; }
-.card .duo h3 { margin: 0 0 4px; }
-.q { font-size: 19px; font-weight: 600; margin: 6px 0; }
-.safe { border-left: 4px solid var(--warn); padding-left: 12px; }
-.notes summary { font-family: var(--display); font-size: 24px; font-weight: 600; cursor: pointer; }
+/* ---------- Game card: ordered like a coach uses it ---------- */
+.game { background: var(--card); margin: 12px; border-radius: 16px; padding: 18px; border: 1px solid var(--line); }
+.game-kicker { font-size: 14px; font-weight: 600; color: var(--mute); }
+.game h2 { font-size: clamp(30px, 8vw, 40px); font-weight: 800; margin-top: 2px; text-wrap: balance; }
+.lead { margin-top: 8px; font-size: 17px; color: var(--mute); max-width: 62ch; }
+.chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; }
+.chips li { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 3px 10px; background: light-dark(#e8eef6, #12305a); color: light-dark(#29415f, #c3d4ea); }
+.sec { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.sec h3 { font-size: 22px; font-weight: 800; margin-bottom: 10px; }
+.sec p + p { margin-top: 8px; }
+.roles { display: grid; gap: 10px; margin-top: 12px; }
+.role { border-radius: 12px; padding: 12px 14px; background: light-dark(#f2f5f9, #0f2a4c); }
+.role b { display: block; font-family: var(--display); font-size: 19px; margin-bottom: 2px; }
+.safety { margin-top: 16px; border-radius: 12px; padding: 12px 14px; background: light-dark(#fff0eb, #3a1d17); border-left: 5px solid var(--warn); }
+.safety b { display: block; font-family: var(--display); font-size: 19px; color: light-dark(#b8341a, #ff9a80); margin-bottom: 2px; }
+.rounds { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rounds button { width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; text-align: left; font-weight: 400; background: light-dark(#f2f5f9, #0f2a4c); color: var(--ink); }
+.rounds button b { font-family: var(--display); font-weight: 800; }
+.rounds button.cur { box-shadow: inset 0 0 0 2px var(--sig); }
+.q { font-family: var(--display); font-size: 22px; font-weight: 600; line-height: 1.2; }
+.game ul.list { margin: 0; padding-left: 20px; }
+.game ul.list li + li { margin-top: 6px; }
+.notes summary { font-family: var(--display); font-size: 22px; font-weight: 800; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 
-/* Dock: appears when the big clock scrolls out of view, so the coach can read the game
-   card and still see the time and reach Start/Pause with the thumb. */
-.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; gap: 12px; align-items: center; background: var(--mat); color: #fff; padding: 10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.25); }
+/* ---------- Dock: time and the main action stay reachable while reading the card ---------- */
+.dock { position: fixed; inset: auto 0 0 0; z-index: 20; display: flex; gap: 12px; align-items: center; background: var(--navy); color: var(--mat-ink); padding: 10px var(--pad) calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.3); }
 .dock[hidden] { display: none; }
-.dock-time { flex: 1; display: flex; align-items: baseline; gap: 10px; background: transparent; border: 0; color: #fff; padding: 0; text-align: left; }
+.dock.flash { background: var(--warn); }
+.dock-time { flex: 1; display: flex; align-items: baseline; gap: 10px; background: transparent; padding: 0; text-align: left; }
 .dock-time span { font-family: var(--display); font-size: 44px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.dock-time small { font-size: 15px; color: #c7d6ea; font-weight: 600; }
-.dock .go { background: var(--sig); border-color: var(--sig); color: #1a1400; min-width: 132px; min-height: 56px; font-size: 20px; }
+.dock-time small { font-size: 15px; color: var(--mat-mute); }
+.dock .primary { min-width: 140px; min-height: 56px; font-size: 20px; }
+.toast { position: fixed; left: 12px; right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 30; margin: 0 auto; max-width: 520px; background: #1b2a3d; color: #fff; border-radius: 12px; padding: 12px 14px; font-size: 15px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.toast[hidden] { display: none; }
 
-@media (max-width: 760px) {
-  .clock, .cols { grid-template-columns: 1fr; }
+/* ---------- Wider screens: same layout, more air ---------- */
+@media (min-width: 760px) {
+  .clock { margin: 16px; border-radius: 20px; padding: 22px 28px 26px; }
+  .ctl { grid-template-columns: 2fr 3fr; align-items: center; }
+  .game { margin: 16px; padding: 26px 28px; }
+  .roles { grid-template-columns: 1fr 1fr; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
 }
 
-/* Phone first: this is the device on the mat. */
-@media (max-width: 600px) {
-  body { font-size: 16px; }
-  main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-  .top { padding-bottom: 10px; }
-  .top h1 { font-size: 22px; }
-  .sub { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .top-row { flex-wrap: nowrap; }
-  #wakelock { font-size: 13px; padding: 6px 10px; max-width: 46%; line-height: 1.2; }
-  .session-row { margin-top: 8px; }
-  .session-row label { display: none; }
-  .session-row select { font-size: 15px; padding: 8px 10px; }
-  .tabs { position: sticky; top: 0; z-index: 10; background: var(--bg); margin: 0 calc(-1 * max(4vw, 14px)); padding: 10px max(4vw, 14px) 8px; }
-  .tabs button { padding: 8px 14px; }
-  .clock { padding: 16px; border-radius: 14px; margin-top: 8px; gap: 14px; }
-  .meta { font-size: 17px; }
-  .meta b { font-size: 26px; }
-  .time { font-size: clamp(96px, 32vw, 190px); }
-  .rule { font-size: 19px; }
-  .ctl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .ctl button { padding: 8px 6px; }
-  .ctl .go { grid-column: 1 / -1; min-height: 64px; font-size: 22px; }
-  .ctl #sound { grid-column: 1 / -1; min-height: 40px; font-size: 14px; }
-  .rounds button { padding: 8px 10px; font-size: 15px; }
-  .card { padding: 16px; border-radius: 14px; }
-  .card h2 { font-size: 28px; }
-  .card h3 { font-size: 20px; margin-top: 16px; }
-  .lead { font-size: 16px; }
-  .q { font-size: 17px; }
-  .duo { grid-template-columns: 1fr; }
+/* ---------- Phone propped up sideways against the wall ----------
+   Only the clock and its controls fit; session switches belong to portrait set-up. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .bar { display: none; }
+  .plan-in { padding-block: 6px; }
+  .slot { min-height: 40px; padding: 4px 10px; }
+  .slot-time { display: none; }
+  .clock { min-height: calc(100svh - 52px); padding: 10px max(20px, env(safe-area-inset-left)) 12px max(20px, env(safe-area-inset-right)); grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: "top top" "time phase" "time cue" "track ctl"; grid-template-rows: auto auto 1fr auto; column-gap: 28px; row-gap: 8px; align-items: center; }
+  .clock-top { grid-area: top; }
+  .phase { grid-area: phase; justify-self: start; }
+  .time { grid-area: time; font-size: min(22vw, 44svh); }
+  .track { grid-area: track; }
+  .cue { grid-area: cue; min-height: 0; align-self: start; }
+  .cue-text { font-size: 20px; }
+  .ctl { grid-area: ctl; grid-template-columns: 1fr; gap: 6px; }
+  .primary { min-height: 48px; font-size: 20px; }
+  .ctl-row button { min-height: 44px; padding-block: 6px; }
 }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

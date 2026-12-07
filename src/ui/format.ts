@@ -1,5 +1,4 @@
 import type { Session } from "../content/schema.ts";
-import type { SessionStatus } from "../content/sessions.ts";
 
 export function clock(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -14,12 +13,14 @@ export function sessionDate(s: Session): string {
   return dateFmt.format(new Date(y, m - 1, d));
 }
 
-export const STATUS_LABEL: Record<SessionStatus, string> = {
-  past: "Vergangen",
-  current: "Läuft gerade",
-  upcoming: "Kommend",
-};
-
 export function esc(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+const shortFmt = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
+
+/** "Mo., 07.12.": the year only costs width in a one-line header. */
+export function sessionDateShort(s: Session): string {
+  const [y, m, d] = s.date.split("-").map(Number) as [number, number, number];
+  return shortFmt.format(new Date(y, m - 1, d));
 }
