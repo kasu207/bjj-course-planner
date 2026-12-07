@@ -74,6 +74,7 @@ button, select, .picker { touch-action: manipulation; -webkit-tap-highlight-colo
 .slot.cur { background: var(--sig); color: var(--sig-ink); }
 .slot.cur .slot-time { color: #5a4600; }
 .slot.done:not(.cur) { background: transparent; box-shadow: inset 0 0 0 2px #16345a; color: var(--mat-mute); }
+.slot.peek { box-shadow: inset 0 0 0 2px var(--sig); }
 .slot .ico { width: 14px; height: 14px; color: var(--ok); }
 
 /* ---------- Clock: the hero ---------- */
@@ -155,6 +156,12 @@ main { max-width: 980px; margin: 0 auto; padding-bottom: calc(104px + env(safe-a
 .edit-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 12px; }
 .edit-bar[hidden] { display: none; }
 .hint { font-size: 14px; color: var(--mute); flex: 1 1 220px; }
+.peek-bar { margin: -4px 0 18px; padding: 14px; border-radius: 12px; background: light-dark(#fff6d6, #3a3008); border: 2px solid var(--sig); display: grid; gap: 10px; }
+.peek-bar p { font-size: 16px; }
+.peek-actions { display: grid; gap: 8px; }
+.peek-actions .primary { min-height: 52px; font-size: 18px; }
+.game.peek #edit-times { display: none; }
+.game.peek .rounds > li > button { cursor: default; }
 .q { font-family: var(--display); font-size: 22px; font-weight: 600; line-height: 1.2; }
 .game ul.list { margin: 0; padding-left: 20px; }
 .game ul.list li + li { margin-top: 6px; }

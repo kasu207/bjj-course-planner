@@ -74,15 +74,6 @@ test("rests run on their own between rolling rounds", async ({ page }) => {
   await expect(page.locator("#round-label")).toHaveText("Runde 2 von 5");
 });
 
-test("a round in the list stays tappable while the clock runs", async ({ page }) => {
-  await open(page);
-  await page.locator("#go").click();
-  await page.clock.runFor(5_000);
-  await page.locator("#round-list [data-round='2']").click();
-  await expect(page.locator("#round-label")).toHaveText("Runde 3 von 3");
-  await expect(page.locator("#phase")).toHaveText("Runde 3 bereit");
-});
-
 test("space toggles the timer exactly once, also with the button focused", async ({ page }) => {
   await open(page);
   await page.locator("#go").focus();
@@ -198,4 +189,52 @@ test("a round length can be typed directly, e.g. four minutes", async ({ page })
   await input.press("Enter");
   await expect(page.locator("#toast")).toContainText("nicht erkannt");
   await expect(page.locator("#time")).toHaveText("4:00");
+});
+
+test("looking at another game during a round never resets the clock", async ({ page }) => {
+  await open(page);
+  await page.locator("#go").click();
+  await page.clock.runFor(PREP + 20_000);
+  await expect(page.locator("#time")).toHaveText("1:10");
+
+  await page.locator("#plan [data-game='2']").click();
+  await expect(page.locator("#game h2")).toHaveText("Drei Ziele");
+  await expect(page.locator(".peek-bar")).toContainText("Füße folgen");
+  // Fake time also flows while the test clicks, so only check that the clock kept counting down.
+  await page.clock.runFor(5_000);
+  await expect(page.locator("#time")).toHaveText(/^(1:0\d|0:\d\d)$/);
+  await expect(page.locator("#go")).toHaveText("Anhalten");
+
+  // Rounds of the previewed game are readable but do not jump the clock.
+  await page.locator("#round-list [data-round='2']").click();
+  await expect(page.locator("#round-label")).toHaveText("Runde 1 von 3");
+
+  await page.locator("#peek-back").click();
+  await expect(page.locator("#game h2")).toHaveText("Füße folgen");
+  await expect(page.locator("#time")).toHaveText(/^(1:0\d|0:\d\d)$/);
+});
+
+test("tapping a round while the clock runs keeps the round going", async ({ page }) => {
+  await open(page);
+  await page.locator("#go").click();
+  await page.clock.runFor(PREP + 10_000);
+  await page.locator("#round-list [data-round='2']").click();
+  await expect(page.locator("#toast")).toContainText("Runde läuft weiter");
+  await expect(page.locator("#round-label")).toHaveText("Runde 1 von 3");
+  await expect(page.locator("#time")).not.toHaveText("1:30");
+  await expect(page.locator("#next")).toBeDisabled();
+});
+
+test("loading a previewed game needs a second tap while a round is in progress", async ({ page }) => {
+  await open(page);
+  await page.locator("#go").click();
+  await page.clock.runFor(PREP + 5_000);
+  await page.locator("#plan [data-game='1']").click();
+  await page.locator("#peek-load").click();
+  await expect(page.locator("#peek-load")).toContainText("Wirklich laden");
+  await expect(page.locator("#time")).not.toHaveText("1:30");
+  await expect(page.locator("#go")).toHaveText("Anhalten");
+  await page.locator("#peek-load").click();
+  await expect(page.locator("#game h2")).toHaveText("Kopf & Ellbogen");
+  await expect(page.locator("#phase")).toHaveText("Bereit");
 });

@@ -25,7 +25,7 @@ import {
 } from "./timer/durations.ts";
 import { advance, goToRound, initTimer, start, WARNING_MS, type TimerEvent, type TimerState } from "./timer/engine.ts";
 import { clock } from "./ui/format.ts";
-import { clockView, gameCard, pickerWhen, pips, planStrip, roundList, sessionOptions, statusText, type RoundRow } from "./ui/render.ts";
+import { clockView, gameCard, peekBar, pickerWhen, pips, planStrip, roundList, sessionOptions, statusText, type RoundRow } from "./ui/render.ts";
 
 registerSW({ immediate: true });
 
@@ -50,6 +50,14 @@ const doneGames = new Set<number>();
 let soundOn = readPref("bjj.sound", true);
 let overrides: GameOverrides = {};
 let editing = false;
+/** Game shown in the card. Differs from gameIndex while the coach previews another game. */
+let viewIndex = 0;
+let loadArmed = false;
+
+/** Anything that would be lost by resetting: a count-in, a round or a rest, running or paused. */
+const timerBusy = () => running || timer.phase === "prep" || timer.phase === "work" || timer.phase === "rest";
+/** Progress worth keeping when the coach only wants to look at another game. */
+const hasProgress = () => timerBusy() || timer.index > 0;
 
 const overrideKey = (game: Game) => `bjj.durations.${game.id}`;
 const effectiveRounds = () => applyOverrides(games[gameIndex]!.rounds, overrides);
@@ -121,7 +129,7 @@ function refreshStatus(): void {
 }
 
 function renderPlan(): void {
-  $("plan").innerHTML = planStrip(plan, gameIndex, doneGames);
+  $("plan").innerHTML = planStrip(plan, gameIndex, doneGames, viewIndex);
   // Keep the active slot visible without moving the page itself.
   const cur = $("plan").querySelector<HTMLElement>(".cur");
   cur?.parentElement?.scrollIntoView({ block: "nearest", inline: "center" });
@@ -131,16 +139,47 @@ function selectGame(index: number, round = 0): void {
   stop();
   flashUntil = 0;
   gameIndex = index;
+  viewIndex = index;
   editing = false;
   overrides = sanitize(readPref(overrideKey(games[gameIndex]!), {}));
   timer = goToRound(initTimer(effectiveRounds()), round);
   renderPlan();
+  showActiveCard();
+}
+
+function showActiveCard(): void {
+  viewIndex = gameIndex;
+  loadArmed = false;
+  $("game").classList.remove("peek");
   $("game").innerHTML = gameCard(games[gameIndex]!, plan[gameIndex]!, gameIndex + 1, games.length, principles, roundRows(), DEFAULT_PREP_SEC);
+  renderPlan();
   paintedRound = -1;
   paint();
 }
 
+/** Look ahead at another game without touching the clock, which keeps running for the active one. */
+function previewGame(index: number): void {
+  viewIndex = index;
+  loadArmed = false;
+  editing = false;
+  const game = games[index]!;
+  const own = sanitize(readPref(overrideKey(game), {}));
+  const rows: RoundRow[] = applyOverrides(game.rounds, own).map((r, i) => ({
+    durationSec: r.durationSec,
+    restSec: r.restSec,
+    prepSec: r.prepSec,
+    rule: r.rule,
+    changed: isChanged(own, i),
+  }));
+  const card = $("game");
+  card.classList.add("peek");
+  card.innerHTML = peekBar(games[gameIndex]!, timer.index + 1) + gameCard(game, plan[index]!, index + 1, games.length, principles, rows, DEFAULT_PREP_SEC);
+  renderPlan();
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function renderRounds(): void {
+  if (viewIndex !== gameIndex) return;
   $("round-list").innerHTML = roundList(roundRows(), timer.index, editing, DEFAULT_PREP_SEC);
   const toggle = $("edit-times");
   toggle.setAttribute("aria-pressed", String(editing));
@@ -237,13 +276,14 @@ function paint(): void {
     `<small>${prep > 0 ? `${prep} s Vorlauf` : "ohne Vorlauf"}</small>`;
 
   paintSchedule();
-  ($("prev") as HTMLButtonElement).disabled = timer.index === 0;
-  ($("next") as HTMLButtonElement).disabled = timer.index >= game.rounds.length - 1;
+  // While the clock runs, jumping rounds would throw away the round in progress.
+  ($("prev") as HTMLButtonElement).disabled = running || timer.index === 0;
+  ($("next") as HTMLButtonElement).disabled = running || timer.index >= game.rounds.length - 1;
 
   if (paintedRound !== timer.index) {
     paintedRound = timer.index;
     $("pips").innerHTML = pips(game.rounds.length, timer.index);
-    document.querySelectorAll("#round-list > li > button, #round-list > li.edit-row").forEach((b, i) => b.classList.toggle("cur", i === timer.index));
+    if (viewIndex === gameIndex) document.querySelectorAll("#round-list > li > button, #round-list > li.edit-row").forEach((b, i) => b.classList.toggle("cur", i === timer.index));
   }
 }
 
@@ -356,8 +396,29 @@ $("game").addEventListener("click", (e) => {
     changeDuration(Number(step.dataset.roundEdit), step.dataset.step as DurationField, Number(step.dataset.delta));
     return;
   }
+  if (target.closest("#peek-back")) {
+    showActiveCard();
+    $("clock").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (target.closest("#peek-load")) {
+    // Two taps: loading another game ends the round on the clock, so it must be deliberate.
+    if (hasProgress() && !loadArmed) {
+      loadArmed = true;
+      target.closest<HTMLElement>("#peek-load")!.textContent = "Wirklich laden? Laufende Runde endet";
+      return;
+    }
+    selectGame(viewIndex);
+    $("clock").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
   const b = target.closest<HTMLElement>("[data-round]");
   if (!b) return;
+  if (viewIndex !== gameIndex) return;
+  if (running) {
+    toast("Die Runde läuft weiter. Zum Springen erst anhalten.");
+    return;
+  }
   selectGame(gameIndex, Number(b.dataset.round));
   $("clock").scrollIntoView({ behavior: "smooth", block: "start" });
 });
@@ -376,7 +437,12 @@ $("game").addEventListener("focusin", (e) => {
 });
 $("plan").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("[data-game]");
-  if (b) selectGame(Number(b.dataset.game));
+  if (!b) return;
+  const i = Number(b.dataset.game);
+  if (i === gameIndex) {
+    if (viewIndex !== gameIndex) showActiveCard();
+  } else if (hasProgress()) previewGame(i);
+  else selectGame(i);
 });
 $("session").addEventListener("change", (e) => {
   location.hash = (e.target as HTMLSelectElement).value;
