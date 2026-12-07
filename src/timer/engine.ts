@@ -4,13 +4,18 @@
 
 export interface TimerRound {
   durationSec: number;
+  /** Count-in after tapping Start, so the coach can put the phone down and the pairs can set up. */
+  prepSec?: number | undefined;
   switchAtSec?: number | undefined;
   restSec?: number | undefined;
 }
 
-export type Phase = "ready" | "work" | "rest" | "done";
+export type Phase = "ready" | "prep" | "work" | "rest" | "done";
 
-export type TimerEvent = "start" | "switch" | "warning" | "roundEnd" | "restEnd" | "done";
+export type TimerEvent = "prep" | "count" | "start" | "switch" | "warning" | "roundEnd" | "restEnd" | "done";
+
+/** The last seconds of the count-in each beep, like a referee counting down. */
+export const COUNT_IN_SEC = 3;
 
 export interface TimerState {
   rounds: readonly TimerRound[];
@@ -32,6 +37,8 @@ export function initTimer(rounds: readonly TimerRound[], index = 0): TimerState 
 export function start(state: TimerState): { state: TimerState; events: TimerEvent[] } {
   if (state.phase === "done") return start(initTimer(state.rounds));
   if (state.phase !== "ready") return { state, events: [] };
+  const prep = state.rounds[state.index]!.prepSec ?? 0;
+  if (prep > 0) return { state: { ...state, phase: "prep", remainingMs: prep * 1000 }, events: ["prep"] };
   return { state: { ...state, phase: "work" }, events: ["start"] };
 }
 
@@ -48,12 +55,22 @@ export function advance(state: TimerState, dtMs: number): { state: TimerState; e
   let s = state;
   let left = dtMs;
 
-  while (left > 0 && (s.phase === "work" || s.phase === "rest")) {
+  while (left > 0 && (s.phase === "prep" || s.phase === "work" || s.phase === "rest")) {
     const round = s.rounds[s.index]!;
     const step = Math.min(left, s.remainingMs);
     const before = s.remainingMs;
     s = { ...s, remainingMs: s.remainingMs - step };
     left -= step;
+
+    if (s.phase === "prep") {
+      for (let k = COUNT_IN_SEC; k >= 1; k--) {
+        if (before > k * 1000 && s.remainingMs <= k * 1000) events.push("count");
+      }
+      if (s.remainingMs > 0) break;
+      s = enterWork(s, s.index);
+      events.push("start");
+      continue;
+    }
 
     if (s.phase === "work") {
       const elapsed = round.durationSec * 1000 - s.remainingMs;

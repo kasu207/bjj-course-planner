@@ -71,6 +71,14 @@ export function clockView(t: TimerState, game: Game, running: boolean, flash: bo
     return { phase: "Wechsel Top / Bottom", cueLabel: `Regel Runde ${n}`, cueText: round.rule, cueSub: "", primary: "Anhalten" };
   }
   switch (t.phase) {
+    case "prep":
+      return {
+        phase: running ? "Fertig machen" : "Vorlauf angehalten",
+        cueLabel: `Gleich Runde ${n}`,
+        cueText: round.rule,
+        cueSub: "",
+        primary: running ? "Anhalten" : "Weiter",
+      };
     case "ready":
       if (t.index === 0) {
         return { phase: "Bereit", cueLabel: `Ansage Runde 1`, cueText: round.rule, cueSub: "", primary: "Start" };
@@ -119,16 +127,47 @@ export function pips(total: number, current: number): string {
 
 const list = (items: string[]) => `<ul class="list">${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
 
-export function roundButtons(game: Game, current: number): string {
-  return game.rounds
-    .map(
-      (r, i) =>
-        `<li><button type="button" class="${i === current ? "cur" : ""}" data-round="${i}"><b>R${i + 1} · ${clock(r.durationSec * 1000)}</b><span>${esc(r.rule)}</span></button></li>`,
-    )
+export interface RoundRow {
+  durationSec: number;
+  restSec?: number | undefined;
+  prepSec: number;
+  rule: string;
+  changed: boolean;
+}
+
+const secLabel = (sec: number) => (sec < 60 ? `${sec} s` : clock(sec * 1000));
+
+/** Read mode: each round jumps the clock there. Edit mode: steppers per round, nothing jumps. */
+export function roundList(rows: RoundRow[], current: number, editing: boolean, defaultPrep: number): string {
+  return rows
+    .map((r, i) => {
+      const flag = r.changed ? `<em class="changed">angepasst</em>` : "";
+      const rest = r.restSec !== undefined ? ` + ${clock(r.restSec * 1000)} Erholung` : "";
+      const prep = r.prepSec !== defaultPrep ? ` · Vorlauf ${secLabel(r.prepSec)}` : "";
+      if (!editing) {
+        return `<li><button type="button" class="${i === current ? "cur" : ""}" data-round="${i}"><b>R${i + 1} · ${clock(r.durationSec * 1000)}${esc(rest)}${esc(prep)}</b><span>${esc(r.rule)}${flag}</span></button></li>`;
+      }
+      // The value is a text field: typing "4" for four minutes beats sixteen taps on "+".
+      const stepper = (field: string, label: string, step: number, text: string) => `
+        <span class="step-label">${label}</span>
+        <div class="stepper" role="group" aria-label="${label} Runde ${i + 1}">
+          <button type="button" data-step="${field}" data-round-edit="${i}" data-delta="-${step}" aria-label="${label} ${step} Sekunden kürzer">−</button>
+          <input class="step-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" data-field="${field}" data-round-edit="${i}" value="${text}" aria-label="${label} Runde ${i + 1}, z. B. 4 oder 4:30">
+          <button type="button" data-step="${field}" data-round-edit="${i}" data-delta="${step}" aria-label="${label} ${step} Sekunden länger">+</button>
+        </div>`;
+      return `<li class="edit-row${i === current ? " cur" : ""}">
+        <p><b>R${i + 1}</b> ${esc(r.rule)}${flag}</p>
+        <div class="steppers">
+          ${stepper("prepSec", "Vorlauf", 5, `${r.prepSec} s`)}
+          ${stepper("durationSec", "Runde", 15, clock(r.durationSec * 1000))}
+          ${r.restSec !== undefined ? stepper("restSec", "Erholung", 15, clock(r.restSec * 1000)) : ""}
+        </div>
+      </li>`;
+    })
     .join("");
 }
 
-export function gameCard(game: Game, slot: PlanSlot, position: number, total: number, principles: Map<string, Principle>): string {
+export function gameCard(game: Game, slot: PlanSlot, position: number, total: number, principles: Map<string, Principle>, rows: RoundRow[], defaultPrep: number): string {
   const chips = game.principles
     .map((id) => principles.get(id))
     .filter((p): p is Principle => p !== undefined)
@@ -152,8 +191,15 @@ export function gameCard(game: Game, slot: PlanSlot, position: number, total: nu
     </section>
 
     <section class="sec">
-      <h3>Runden</h3>
-      <ol class="rounds" id="round-list">${roundButtons(game, 0)}</ol>
+      <div class="sec-head">
+        <h3>Runden</h3>
+        <button type="button" class="link-btn" id="edit-times" aria-pressed="false">Zeiten anpassen</button>
+      </div>
+      <ol class="rounds" id="round-list">${roundList(rows, 0, false, defaultPrep)}</ol>
+      <div class="edit-bar" id="edit-bar" hidden>
+        <p class="hint">Zeit antippen und eintippen (Runde: 4 = 4 min, 4:30; Vorlauf: 10 = 10 s) oder mit − / + ändern. Vorlauf ist der Countdown nach Start. Gilt für dieses Spiel auf diesem Handy; eine laufende Runde bleibt unverändert.</p>
+        <button type="button" class="link-btn" id="reset-times">Standard wiederherstellen</button>
+      </div>
       ${game.rotation ? `<p class="lead">${esc(game.rotation)}</p>` : ""}
     </section>
 

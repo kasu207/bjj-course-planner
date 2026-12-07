@@ -72,4 +72,25 @@ describe("timer engine", () => {
     const s = goToRound(run([{ durationSec: 5 }, { durationSec: 7 }]), 9);
     expect(s).toMatchObject({ index: 1, phase: "ready", remainingMs: 7000 });
   });
+
+  it("counts in before the round when a prep time is set", () => {
+    let r = start(initTimer([{ durationSec: 60, prepSec: 10 }]));
+    expect(r.events).toEqual(["prep"]);
+    expect(r.state).toMatchObject({ phase: "prep", remainingMs: 10_000 });
+    r = advance(r.state, 7_000);
+    expect(r.events).toEqual(["count"]);
+    r = advance(r.state, 3_000);
+    expect(r.events).toEqual(["count", "count", "start"]);
+    expect(r.state).toMatchObject({ phase: "work", remainingMs: 60_000 });
+  });
+
+  it("carries the rest of a step from the count-in into the round", () => {
+    const r = advance(start(initTimer([{ durationSec: 60, prepSec: 5 }])).state, 8_000);
+    expect(r.state).toMatchObject({ phase: "work", remainingMs: 57_000 });
+  });
+
+  it("goes from a rest straight into the next round without another count-in", () => {
+    const r = advance(start(initTimer([{ durationSec: 5, restSec: 5 }, { durationSec: 5, prepSec: 10 }])).state, 10_000);
+    expect(r.state).toMatchObject({ index: 1, phase: "work" });
+  });
 });

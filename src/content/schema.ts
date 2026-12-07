@@ -24,6 +24,8 @@ export const roundSchema = z
     durationSec: z.number().int().positive(),
     rule: text,
     switchAtSec: z.number().int().positive().optional(),
+    // Count-in before the round; without it the app default applies (see src/timer/durations.ts).
+    prepSec: z.number().int().nonnegative().max(60).optional(),
     restSec: z.number().int().nonnegative().optional(),
   })
   .strict()

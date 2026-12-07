@@ -11,9 +11,21 @@ import { defaultSession, localStamp, sessionStatus } from "./content/sessions.ts
 import { signal, unlockAudio } from "./platform/signals.ts";
 import { readPref, writePref } from "./platform/storage.ts";
 import { createWakeLock, type WakeLockStatus } from "./platform/wakelock.ts";
+import {
+  adjust,
+  applyOverrides,
+  DEFAULT_PREP_SEC,
+  isChanged,
+  parseDuration,
+  sanitize,
+  setValue,
+  STEP_SEC,
+  type DurationField,
+  type GameOverrides,
+} from "./timer/durations.ts";
 import { advance, goToRound, initTimer, start, WARNING_MS, type TimerEvent, type TimerState } from "./timer/engine.ts";
 import { clock } from "./ui/format.ts";
-import { clockView, gameCard, pickerWhen, pips, planStrip, sessionOptions, statusText } from "./ui/render.ts";
+import { clockView, gameCard, pickerWhen, pips, planStrip, roundList, sessionOptions, statusText, type RoundRow } from "./ui/render.ts";
 
 registerSW({ immediate: true });
 
@@ -36,6 +48,19 @@ let flashUntil = 0;
 let paintedRound = -1;
 const doneGames = new Set<number>();
 let soundOn = readPref("bjj.sound", true);
+let overrides: GameOverrides = {};
+let editing = false;
+
+const overrideKey = (game: Game) => `bjj.durations.${game.id}`;
+const effectiveRounds = () => applyOverrides(games[gameIndex]!.rounds, overrides);
+const roundRows = (): RoundRow[] =>
+  effectiveRounds().map((r, i) => ({
+    durationSec: r.durationSec,
+    restSec: r.restSec,
+    prepSec: r.prepSec ?? DEFAULT_PREP_SEC,
+    rule: r.rule,
+    changed: isChanged(overrides, i),
+  }));
 
 /* ---------- Wake lock and small feedback ---------- */
 
@@ -106,10 +131,63 @@ function selectGame(index: number, round = 0): void {
   stop();
   flashUntil = 0;
   gameIndex = index;
-  timer = goToRound(initTimer(games[gameIndex]!.rounds), round);
+  editing = false;
+  overrides = sanitize(readPref(overrideKey(games[gameIndex]!), {}));
+  timer = goToRound(initTimer(effectiveRounds()), round);
   renderPlan();
-  $("game").innerHTML = gameCard(games[gameIndex]!, plan[gameIndex]!, gameIndex + 1, games.length, principles);
+  $("game").innerHTML = gameCard(games[gameIndex]!, plan[gameIndex]!, gameIndex + 1, games.length, principles, roundRows(), DEFAULT_PREP_SEC);
   paintedRound = -1;
+  paint();
+}
+
+function renderRounds(): void {
+  $("round-list").innerHTML = roundList(roundRows(), timer.index, editing, DEFAULT_PREP_SEC);
+  const toggle = $("edit-times");
+  toggle.setAttribute("aria-pressed", String(editing));
+  toggle.textContent = editing ? "Fertig" : "Zeiten anpassen";
+  $("edit-bar").hidden = !editing;
+  paintedRound = -1;
+}
+
+/** A round that is counting in, running or paused mid-way keeps its length; everything else updates at once. */
+function roundIsActive(index: number): boolean {
+  return index === timer.index && (timer.phase === "prep" || timer.phase === "work" || timer.phase === "rest");
+}
+
+function changeDuration(index: number, field: DurationField, delta: number): void {
+  if (roundIsActive(index)) {
+    toast("Die laufende Runde bleibt so. Ändere sie nach der Runde oder nach Reset.");
+    return;
+  }
+  overrides = adjust(games[gameIndex]!.rounds, overrides, index, field, delta);
+  storeOverrides();
+}
+
+function typeDuration(input: HTMLInputElement): void {
+  const index = Number(input.dataset.roundEdit);
+  const field = input.dataset.field as DurationField;
+  const seconds = parseDuration(input.value, field === "prepSec" ? "s" : "min");
+  if (seconds === null) {
+    toast("Zeit nicht erkannt. Beispiele: 4 (Minuten), 4:30, 45 s.");
+    renderRounds();
+    return;
+  }
+  if (roundIsActive(index)) {
+    toast("Die laufende Runde bleibt so. Ändere sie nach der Runde oder nach Reset.");
+    renderRounds();
+    return;
+  }
+  overrides = setValue(games[gameIndex]!.rounds, overrides, index, field, seconds);
+  storeOverrides();
+}
+
+function storeOverrides(): void {
+  writePref(overrideKey(games[gameIndex]!), overrides);
+  const rounds = effectiveRounds();
+  // Ready and done states are rebuilt from the new lengths; an active round keeps its state
+  // and only later rounds pick up the change.
+  timer = roundIsActive(timer.index) ? { ...timer, rounds } : goToRound(initTimer(rounds), timer.phase === "done" ? 0 : timer.index);
+  renderRounds();
   paint();
 }
 
@@ -117,7 +195,8 @@ function selectGame(index: number, round = 0): void {
 
 function paint(): void {
   const game = games[gameIndex]!;
-  const round = game.rounds[timer.index]!;
+  // Lengths come from the timer (with this device's adjustments), texts from the content.
+  const round = timer.rounds[timer.index]!;
   const flash = performance.now() < flashUntil;
   const view = clockView(timer, game, running, flash, plan[gameIndex + 1]);
 
@@ -140,12 +219,22 @@ function paint(): void {
   $("dock-time").textContent = clock(timer.remainingMs);
   $("dock-phase").textContent = `R${timer.index + 1}/${game.rounds.length} · ${view.phase}`;
 
-  const total = timer.phase === "rest" ? (round.restSec ?? 0) * 1000 : round.durationSec * 1000;
+  const total =
+    timer.phase === "rest" ? (round.restSec ?? 0) * 1000 : timer.phase === "prep" ? (round.prepSec ?? 0) * 1000 : round.durationSec * 1000;
   const elapsed = timer.phase === "done" ? 1 : timer.phase === "ready" ? 0 : 1 - timer.remainingMs / total;
   $("progress").style.width = `${Math.min(100, elapsed * 100).toFixed(2)}%`;
   const mark = $("switch-mark");
   mark.hidden = timer.phase !== "work" || round.switchAtSec === undefined;
   if (round.switchAtSec !== undefined) mark.style.left = `${(round.switchAtSec / round.durationSec) * 100}%`;
+
+  const adjustRow = $("adjust");
+  adjustRow.hidden = timer.phase !== "ready";
+  const planned = game.rounds[timer.index]!.durationSec;
+  const prep = round.prepSec ?? 0;
+  $("adjust-label").innerHTML =
+    `Rundenzeit ${clock(round.durationSec * 1000)}` +
+    (round.durationSec === planned ? "" : ` <span class="changed">statt ${clock(planned * 1000)}</span>`) +
+    `<small>${prep > 0 ? `${prep} s Vorlauf` : "ohne Vorlauf"}</small>`;
 
   paintSchedule();
   ($("prev") as HTMLButtonElement).disabled = timer.index === 0;
@@ -154,7 +243,7 @@ function paint(): void {
   if (paintedRound !== timer.index) {
     paintedRound = timer.index;
     $("pips").innerHTML = pips(game.rounds.length, timer.index);
-    document.querySelectorAll("#round-list button").forEach((b, i) => b.classList.toggle("cur", i === timer.index));
+    document.querySelectorAll("#round-list > li > button, #round-list > li.edit-row").forEach((b, i) => b.classList.toggle("cur", i === timer.index));
   }
 }
 
@@ -244,11 +333,46 @@ $("dock-go").addEventListener("click", primaryAction);
 $("reset").addEventListener("click", () => selectGame(gameIndex, timer.index));
 $("next").addEventListener("click", () => selectGame(gameIndex, Math.min(timer.index + 1, games[gameIndex]!.rounds.length - 1)));
 $("prev").addEventListener("click", () => selectGame(gameIndex, Math.max(timer.index - 1, 0)));
+$("minus").addEventListener("click", () => changeDuration(timer.index, "durationSec", -STEP_SEC));
+$("plus").addEventListener("click", () => changeDuration(timer.index, "durationSec", STEP_SEC));
 $("game").addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-round]");
+  const target = e.target as HTMLElement;
+  if (target.closest("#edit-times")) {
+    editing = !editing;
+    renderRounds();
+    return;
+  }
+  if (target.closest("#reset-times")) {
+    if (roundIsActive(timer.index)) {
+      toast("Standard wird nach der laufenden Runde wiederhergestellt. Halte an und tippe Reset.");
+      return;
+    }
+    overrides = {};
+    storeOverrides();
+    return;
+  }
+  const step = target.closest<HTMLElement>("[data-step]");
+  if (step) {
+    changeDuration(Number(step.dataset.roundEdit), step.dataset.step as DurationField, Number(step.dataset.delta));
+    return;
+  }
+  const b = target.closest<HTMLElement>("[data-round]");
   if (!b) return;
   selectGame(gameIndex, Number(b.dataset.round));
   $("clock").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+// "change" fires on blur and on Enter/Done, so a half-typed value never resets the list.
+$("game").addEventListener("change", (e) => {
+  const input = (e.target as HTMLElement).closest<HTMLInputElement>(".step-input");
+  if (input) typeDuration(input);
+});
+$("game").addEventListener("keydown", (e) => {
+  const input = (e.target as HTMLElement).closest<HTMLInputElement>(".step-input");
+  if (input && e.key === "Enter") input.blur();
+});
+$("game").addEventListener("focusin", (e) => {
+  const input = (e.target as HTMLElement).closest<HTMLInputElement>(".step-input");
+  input?.select();
 });
 $("plan").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("[data-game]");
