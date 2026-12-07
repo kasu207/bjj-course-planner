@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BJJ Planner">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#123a66">
+  <meta name="description" content="Kursplaner und Rundentimer für BJJ-Konzeptspiele">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <title>BJJ Course Planner</title>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <div>
+        <h1>BJJ Course Planner</h1>
+        <p class="sub" id="session-meta">Lade Einheit …</p>
+      </div>
+      <button id="wakelock" type="button">Display wach: aus</button>
+    </div>
+    <div class="wrap session-row">
+      <label for="session">Einheit</label>
+      <select id="session"></select>
+      <span class="status" id="session-status"></span>
+    </div>
+  </header>
+
+  <nav class="wrap" aria-label="Spiele der Einheit"><div class="tabs" id="tabs" role="tablist"></div></nav>
+
+  <main class="wrap">
+    <section class="clock" id="clock" aria-live="polite">
+      <div>
+        <div class="meta"><span>Runde <b id="round-no">1</b> / <b id="round-total">1</b></span><span class="phase" id="phase">Bereit</span></div>
+        <div class="time" id="time">0:00</div>
+        <p class="rule" id="rule"></p>
+        <div class="ctl">
+          <button class="go" id="go" type="button">Start</button>
+          <button id="prev" type="button" aria-label="Runde zurück">&lsaquo; Runde</button>
+          <button id="reset" type="button">Reset</button>
+          <button id="next" type="button" aria-label="Nächste Runde">Runde &rsaquo;</button>
+          <button id="sound" type="button">Ton: an</button>
+        </div>
+      </div>
+      <ol class="rounds" id="rounds"></ol>
+    </section>
+
+    <article class="card" id="game"></article>
+    <details class="card notes" id="notes" hidden><summary>Notizen zur Einheit</summary><ul id="notes-list"></ul></details>
+  </main>
+
+  <div class="dock" id="dock" hidden>
+    <button type="button" class="dock-time" id="dock-jump" aria-label="Zur Uhr"><span id="dock-time">0:00</span><small id="dock-phase">Bereit</small></button>
+    <button type="button" class="go" id="dock-go">Start</button>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

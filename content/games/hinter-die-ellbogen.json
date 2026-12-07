@@ -1,0 +1,61 @@
+{
+  "id": "hinter-die-ellbogen",
+  "title": "Spiel 4 – Hinter die Ellbogen",
+  "shortTitle": "Spiel 4",
+  "durationLabel": "12 min",
+  "lead": "Der Back Take beginnt hinter den Ellbogen. Der Turtle-Player hält die Sacred Spaces geschlossen.",
+  "setup": "A in Turtle, Ellbogen an den Knien. B seitlich, beide Hände auf A's Rücken.",
+  "roles": [
+    {
+      "label": "B · Top-Player",
+      "text": "2 Punkte Seatbelt plus Chest-to-Back 3 s. +1 pro Hook zwischen Achsel und Hüfte. Bleibt aus A's Lap (sonst 1 Punkt für A)."
+    },
+    {
+      "label": "A · Turtle-Player",
+      "text": "2 Punkte Stand-up frontal zu B. 1 Punkt Guard Recovery (Knie oder Fuß vor B's Hüfte)."
+    }
+  ],
+  "rounds": [
+    {
+      "durationSec": 120,
+      "rule": "Freies Spiel nach den Punkteregeln."
+    },
+    {
+      "durationSec": 120,
+      "rule": "Wie Runde 1, Top/Bottom getauscht."
+    },
+    {
+      "durationSec": 120,
+      "rule": "Seatbelt erst nach Ellbogenkontrolle von hinten (Hand am Trizeps, Arm Drag)."
+    },
+    {
+      "durationSec": 120,
+      "rule": "Wie Runde 3, Top/Bottom getauscht."
+    }
+  ],
+  "principles": [
+    "sacred-spaces",
+    "behind-the-elbows",
+    "stay-out-of-lap",
+    "space-management"
+  ],
+  "constraintLevers": [
+    "task"
+  ],
+  "questions": [
+    "Was hat ihn vom Back Take abgehalten, als es nicht geklappt hat?",
+    "Wo musst du Space schaffen, damit der Stand-up klappt?"
+  ],
+  "tips": [
+    "Den Arm Drag nicht vorzeigen. Die Regel in Runde 3 erzwingt ihn.",
+    "Turtle-Player fragen, was zuerst kommt: Space schaffen oder aufstehen.",
+    "Zwischen den Runden 20 s Pause für den Nacken."
+  ],
+  "adjustments": [
+    "A fortgeschritten: kein Greifen, nur Ellbogen, Knie, Hüfte.",
+    "B fortgeschritten: Hook-Punkt nur mit beiden Hooks.",
+    "A Anfänger: Runde 3 und 4 von den Knien statt aus Turtle."
+  ],
+  "safety": "Nicht am Nacken reißen, kein Gewicht auf den Nacken. Rolle nur mit eingezogenem Kinn über die Schulter.",
+  "successCriteria": "Runde 3 und 4: mehr Arm Drags vor dem Seatbelt. Turtle-Player halten die Ellbogen eng."
+}

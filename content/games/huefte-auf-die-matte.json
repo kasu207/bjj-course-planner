@@ -1,0 +1,63 @@
+{
+  "id": "huefte-auf-die-matte",
+  "title": "Spiel 3 – Hüfte auf die Matte",
+  "shortTitle": "Spiel 3",
+  "durationLabel": "12 min",
+  "lead": "Aus einer Verbindung heraus die Hüfte des Top-Players auf die Matte bringen oder ein Stand-up machen.",
+  "setup": "A unten mit mindestens einer Verbindung, z. B. Fuß an der Hüfte plus Wrist Control oder Arm um ein Bein.",
+  "roles": [
+    {
+      "label": "B · Top-Player",
+      "text": "2 Punkte: Brust 3 s auf A's Torso (Pass). Nur Sweeps zu verhindern reicht nicht."
+    },
+    {
+      "label": "A · Bottom-Player",
+      "text": "2 Punkte Sweep (B's Hüfte auf der Matte, A oben). 1 Punkt Stand-up mit Kontakt. Nach jedem Sweep laut „Block“ oder „Lift“ rufen."
+    }
+  ],
+  "rounds": [
+    {
+      "durationSec": 120,
+      "rule": "B kniet. Naheliegend: Butterfly Guard, Half Guard."
+    },
+    {
+      "durationSec": 120,
+      "rule": "Wie Runde 1, Top/Bottom getauscht."
+    },
+    {
+      "durationSec": 120,
+      "rule": "B steht. Naheliegend: Fußziele an Knie und Hüfte, X-Guard, DLR."
+    },
+    {
+      "durationSec": 120,
+      "rule": "Wie Runde 3, Top/Bottom getauscht."
+    }
+  ],
+  "principles": [
+    "block-drive-lift-rotate",
+    "hips-to-mat",
+    "just-stand-up",
+    "connect-upper-lower"
+  ],
+  "constraintLevers": [
+    "task",
+    "environment"
+  ],
+  "questions": [
+    "Was genau hast du blockiert, Fuß, Knie oder Hand?",
+    "In welche Richtung musste er fallen?",
+    "Wann war der Stand-up leichter als der Sweep?"
+  ],
+  "tips": [
+    "Nach einem Sweep kurz zeigen lassen, was blockiert oder geliftet wurde.",
+    "Hör auf die „Block“/„Lift“-Rufe: Falsche Benennung ist der beste Anlass für eine Leitfrage.",
+    "Top-Player bewusst auf das Hochdrücken der Hüfte nach einem halben Sweep hinweisen."
+  ],
+  "adjustments": [
+    "A fortgeschritten: nur der Sweep zählt.",
+    "B fortgeschritten: in Runde 3 und 4 ein Knie auf der Matte.",
+    "A Anfänger: Start mit zwei Verbindungen (Upper und Lower Body)."
+  ],
+  "safety": "Nicht auf Kopf oder Nacken kippen. Standbein nur am Knöchel oder seitlich blockieren, nie frontal aufs belastete Knie.",
+  "successCriteria": "„Block“/„Lift“ wird richtig benannt. Sweeps plus Stand-ups steigen. Top-Player drücken die Hüfte nach halbem Sweep wieder hoch."
+}
