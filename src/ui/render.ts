@@ -1,69 +1,134 @@
+import type { PlanSlot } from "../content/plan.ts";
 import type { Game, Principle, Session } from "../content/schema.ts";
 import { sessionStatus, type SessionStatus } from "../content/sessions.ts";
 import type { TimerState } from "../timer/engine.ts";
-import { clock, esc, sessionDate, STATUS_LABEL } from "./format.ts";
+import { clock, esc, sessionDate, sessionDateShort } from "./format.ts";
 
-// Render functions only turn data into markup. All state lives in main.ts, so a
-// re-render is always safe and never loses where the coach is in a round.
+// Pure functions: data in, strings out. main.ts owns all state and decides when to call
+// them, so the per-tick paint only touches text and classes, never rebuilds buttons.
+
+/* ---------- Session picker ---------- */
 
 export function sessionOptions(sessions: Session[], selectedId: string, now: string): string {
   return sessions
     .map((s) => {
-      const status = sessionStatus(s, now);
-      const tag = status === "past" ? "" : ` · ${STATUS_LABEL[status]}`;
-      return `<option value="${esc(s.id)}"${s.id === selectedId ? " selected" : ""}>${esc(sessionDate(s))} ${esc(s.startTime)} – ${esc(s.title)}${esc(tag)}</option>`;
+      const st = sessionStatus(s, now);
+      const tag = st === "past" ? "" : ` (${statusText(st, s, now)})`;
+      return `<option value="${esc(s.id)}"${s.id === selectedId ? " selected" : ""}>${esc(sessionDate(s))} ${esc(s.startTime)} · ${esc(s.title)}${esc(tag)}</option>`;
     })
     .join("");
 }
 
-export function sessionMeta(s: Session): string {
-  const parts = [
-    `${sessionDate(s)} · ${s.startTime} Uhr`,
-    `${s.durationMin} min Kurs${s.rollingMin ? ` + ${s.rollingMin} min Rolling` : ""}`,
-    s.format === "no-gi" ? "No-Gi" : "Gi",
-  ];
-  if (s.participants) parts.push(`${s.participants} Teilnehmer`);
-  if (s.theme) parts.push(s.theme);
-  return parts.join(" · ");
+/** "Heute" beats "Kommend" on the day itself: that is the word a coach thinks in. */
+export function statusText(status: SessionStatus, s: Session, now: string): string {
+  if (status === "current") return "Läuft";
+  if (status === "past") return "Vergangen";
+  return now.startsWith(s.date) ? "Heute" : "Kommend";
 }
 
-export function statusBadge(status: SessionStatus): { text: string; className: string } {
-  return { text: STATUS_LABEL[status], className: `status ${status}` };
+export function pickerWhen(s: Session): string {
+  return [`${sessionDateShort(s)} ${s.startTime}`, s.format === "no-gi" ? "No-Gi" : "Gi"].join(" · ");
 }
 
-export function gameTabs(games: Game[], selected: number): string {
-  return games
-    .map((g, i) => `<button type="button" role="tab" aria-selected="${i === selected}" data-game="${i}">${esc(g.shortTitle)}</button>`)
+/* ---------- Plan strip ---------- */
+
+export function planStrip(plan: PlanSlot[], current: number, done: ReadonlySet<number>): string {
+  return plan
+    .map((slot, i) => {
+      const cls = ["slot", i === current ? "cur" : "", done.has(i) ? "done" : ""].filter(Boolean).join(" ");
+      const tick = done.has(i) ? `<svg class="ico" aria-label="erledigt"><use href="#i-check"/></svg>` : "";
+      return `<li><button type="button" class="${cls}" data-game="${i}"${i === current ? ' aria-current="step"' : ""}><span class="slot-time">${esc(slot.start)}${tick}</span><span class="slot-name">${esc(shortName(slot.game))}</span></button></li>`;
+    })
     .join("");
 }
 
-export function roundList(game: Game, current: number): string {
+/** "Spiel 2 – Drei Ziele" -> "Drei Ziele": the number adds nothing on a strip that is already in order. */
+export function shortName(game: Game): string {
+  return game.title.replace(/^Spiel\s+\d+\s+[–-]\s+/, "");
+}
+
+/* ---------- Clock: view model ---------- */
+
+export interface ClockView {
+  phase: string;
+  cueLabel: string;
+  cueText: string;
+  cueSub: string;
+  primary: string;
+}
+
+export function questionFor(game: Game, roundIndex: number): string {
+  // The question after round n reflects on round n, so cycle through them in order.
+  return game.questions[Math.max(0, roundIndex - 1) % game.questions.length]!;
+}
+
+export function clockView(t: TimerState, game: Game, running: boolean, flash: boolean, next: PlanSlot | undefined): ClockView {
+  const round = game.rounds[t.index]!;
+  const n = t.index + 1;
+  const afterRotation = game.rotation ? ` · ${game.rotation}` : "";
+
+  if (flash) {
+    return { phase: "Wechsel Top / Bottom", cueLabel: `Regel Runde ${n}`, cueText: round.rule, cueSub: "", primary: "Anhalten" };
+  }
+  switch (t.phase) {
+    case "ready":
+      if (t.index === 0) {
+        return { phase: "Bereit", cueLabel: `Ansage Runde 1`, cueText: round.rule, cueSub: "", primary: "Start" };
+      }
+      return {
+        phase: `Runde ${n} bereit`,
+        cueLabel: "Leitfrage",
+        cueText: questionFor(game, t.index),
+        cueSub: `Dann Runde ${n}: ${round.rule}${afterRotation}`,
+        primary: `Runde ${n} starten`,
+      };
+    case "work":
+      return {
+        phase: !running ? "Angehalten" : round.switchAtSec !== undefined && t.switched ? "Top / Bottom getauscht" : "Läuft",
+        cueLabel: `Regel Runde ${n}`,
+        cueText: round.rule,
+        cueSub: "",
+        primary: running ? "Anhalten" : "Weiter",
+      };
+    case "rest": {
+      const upcoming = game.rounds[t.index + 1];
+      return {
+        phase: running ? "Erholung" : "Erholung angehalten",
+        cueLabel: "Leitfrage",
+        cueText: questionFor(game, t.index + 1),
+        cueSub: upcoming ? `Danach Runde ${n + 1}: ${upcoming.rule}` : "Danach: Spiel beendet",
+        primary: running ? "Anhalten" : "Weiter",
+      };
+    }
+    case "done":
+      return {
+        phase: "Spiel beendet",
+        cueLabel: next ? `Nächstes Spiel · geplant ${next.start}` : "Einheit",
+        cueText: next ? shortName(next.game) : "Alle Spiele sind durch.",
+        cueSub: next ? next.game.lead : "",
+        primary: next ? `Weiter: ${shortName(next.game)}` : "Nochmal von vorn",
+      };
+  }
+}
+
+export function pips(total: number, current: number): string {
+  return Array.from({ length: total }, (_, i) => `<i class="${i < current ? "past" : i === current ? "now" : ""}"></i>`).join("");
+}
+
+/* ---------- Game card ---------- */
+
+const list = (items: string[]) => `<ul class="list">${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
+
+export function roundButtons(game: Game, current: number): string {
   return game.rounds
     .map(
       (r, i) =>
-        `<li><button type="button" class="${i === current ? "cur" : ""}" data-round="${i}"><b>R${i + 1} · ${clock(r.durationSec * 1000)}</b>${esc(r.rule)}</button></li>`,
+        `<li><button type="button" class="${i === current ? "cur" : ""}" data-round="${i}"><b>R${i + 1} · ${clock(r.durationSec * 1000)}</b><span>${esc(r.rule)}</span></button></li>`,
     )
     .join("");
 }
 
-export function phaseLabel(t: TimerState, running: boolean): { text: string; alt: boolean } {
-  const round = t.rounds[t.index]!;
-  switch (t.phase) {
-    case "ready":
-      return { text: "Bereit", alt: false };
-    case "rest":
-      return { text: "Pause", alt: true };
-    case "done":
-      return { text: "Spiel beendet", alt: false };
-    case "work":
-      if (!running) return { text: "Pausiert", alt: false };
-      return { text: round.switchAtSec !== undefined && t.switched ? "Nach Wechsel Top/Bottom" : "Läuft", alt: false };
-  }
-}
-
-const list = (items: string[]) => `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
-
-export function gameCard(game: Game, principles: Map<string, Principle>): string {
+export function gameCard(game: Game, slot: PlanSlot, position: number, total: number, principles: Map<string, Principle>): string {
   const chips = game.principles
     .map((id) => principles.get(id))
     .filter((p): p is Principle => p !== undefined)
@@ -71,23 +136,38 @@ export function gameCard(game: Game, principles: Map<string, Principle>): string
     .join("");
   const [a, b] = game.roles;
   return `
-    <h2>${esc(game.title)}</h2>
-    <p class="lead">${esc(game.durationLabel)} · ${esc(game.lead)}</p>
+    <p class="game-kicker">${position} von ${total} · ${esc(slot.start)}–${esc(slot.end)} · ${game.plannedMin} min</p>
+    <h2>${esc(shortName(game))}</h2>
+    <p class="lead">${esc(game.lead)}</p>
     <ul class="chips" aria-label="Prinzipien">${chips}</ul>
-    <h3>Aufbau</h3><p>${esc(game.setup)}</p>
-    <div class="duo">
-      <div><h3>${esc(a.label)}</h3>${esc(a.text)}</div>
-      <div><h3>${esc(b.label)}</h3>${esc(b.text)}</div>
-    </div>
+
+    <section class="sec">
+      <h3>Ansage</h3>
+      <p>${esc(game.setup)}</p>
+      <div class="roles">
+        <div class="role"><b>${esc(a.label)}</b>${esc(a.text)}</div>
+        <div class="role"><b>${esc(b.label)}</b>${esc(b.text)}</div>
+      </div>
+      <div class="safety"><b>Sicherheit</b>${esc(game.safety)}</div>
+    </section>
+
+    <section class="sec">
+      <h3>Runden</h3>
+      <ol class="rounds" id="round-list">${roundButtons(game, 0)}</ol>
+      ${game.rotation ? `<p class="lead">${esc(game.rotation)}</p>` : ""}
+    </section>
+
     <div class="cols">
-      <div>
-        <h3>Leitfragen</h3>${game.questions.map((q) => `<p class="q">„${esc(q)}“</p>`).join("")}
-        <h3>Trainer-Tipps</h3>${list(game.tips)}
-      </div>
-      <div>
-        ${game.adjustments.length ? `<h3>Anpassungen</h3>${list(game.adjustments)}` : ""}
-        <h3>Sicherheit</h3><p class="safe">${esc(game.safety)}</p>
-        <h3>Woran du erkennst, dass es greift</h3><p>${esc(game.successCriteria)}</p>
-      </div>
-    </div>`;
+      <section class="sec">
+        <h3>Zwischen den Runden</h3>
+        ${game.questions.map((q) => `<p class="q">„${esc(q)}“</p>`).join("")}
+      </section>
+      <section class="sec">
+        <h3>Beobachten</h3>
+        ${list(game.tips)}
+        <p style="margin-top:10px"><b>Es greift, wenn:</b> ${esc(game.successCriteria)}</p>
+      </section>
+    </div>
+
+    ${game.adjustments.length ? `<section class="sec"><h3>Anpassungen</h3>${list(game.adjustments)}</section>` : ""}`;
 }

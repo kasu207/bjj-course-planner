@@ -12,7 +12,8 @@ Plane eine neue Einheit. Angaben: $ARGUMENTS
    Welches Prinzip tauchte im Rolling nicht auf? Nenne die Notiz, auf die du dich stützt.
 3. Baue die Einheit nach der festen Struktur:
    Warm-up-Spiel, 2–3 Spiele, die ein Prinzip isolieren, ein offenes Transferspiel, Abschluss und Rolling.
-   Die Summe der Spieldauern muss zu `durationMin` passen; rechne sie aus und zeige die Rechnung.
+   Die Summe der `plannedMin` aller Spiele muss `durationMin + rollingMin` ergeben (der Validator prüft das);
+   rechne sie aus und zeige den Ablauf mit Uhrzeiten.
 4. Fehlt ein passendes Spiel, lege es mit dem Ablauf aus `/new-game` an.
 5. Schreibe `content/sessions/<YYYY-MM-DD>-<slug>.json` (id = Dateiname, beginnt mit dem Datum).
 6. `npm run validate`, dann zeige mir Datum, Uhrzeit und die Spielfolge mit Zeiten.

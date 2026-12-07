@@ -73,9 +73,15 @@ export function advance(state: TimerState, dtMs: number): { state: TimerState; e
     if (s.phase === "work" && round.restSec) {
       s = { ...s, phase: "rest", remainingMs: round.restSec * 1000 };
       events.push("roundEnd");
+    } else if (s.phase === "rest") {
+      events.push("restEnd");
+      s = s.index < s.rounds.length - 1 ? enterWork(s, s.index + 1) : { ...s, phase: "done", remainingMs: 0 };
+      if (s.phase === "done") events.push("done");
     } else if (s.index < s.rounds.length - 1) {
-      events.push(s.phase === "rest" ? "restEnd" : "roundEnd");
-      s = enterWork(s, s.index + 1);
+      // Without a programmed rest the clock stops at the next round: the coach asks the
+      // guiding question and rotates partners, then starts the round deliberately.
+      events.push("roundEnd");
+      s = { ...initTimer(s.rounds, s.index + 1) };
     } else {
       s = { ...s, phase: "done", remainingMs: 0 };
       events.push("done");

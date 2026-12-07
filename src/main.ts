@@ -5,89 +5,193 @@ import "@fontsource/barlow-condensed/800.css";
 import "./styles/main.css";
 import { registerSW } from "virtual:pwa-register";
 import { loadContent } from "./content/load.ts";
+import { buildPlan, overrunMin, type PlanSlot } from "./content/plan.ts";
 import type { Game, Session } from "./content/schema.ts";
 import { defaultSession, localStamp, sessionStatus } from "./content/sessions.ts";
 import { signal, unlockAudio } from "./platform/signals.ts";
 import { readPref, writePref } from "./platform/storage.ts";
 import { createWakeLock, type WakeLockStatus } from "./platform/wakelock.ts";
-import { advance, goToRound, initTimer, start, WARNING_MS, type TimerState } from "./timer/engine.ts";
+import { advance, goToRound, initTimer, start, WARNING_MS, type TimerEvent, type TimerState } from "./timer/engine.ts";
 import { clock } from "./ui/format.ts";
-import { gameCard, gameTabs, phaseLabel, roundList, sessionMeta, sessionOptions, statusBadge } from "./ui/render.ts";
+import { clockView, gameCard, pickerWhen, pips, planStrip, sessionOptions, statusText } from "./ui/render.ts";
 
 registerSW({ immediate: true });
 
 const content = loadContent();
 const principles = new Map(content.principles.map((p) => [p.id, p]));
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+/** How long the switch signal colours the whole clock: long enough to see from across the mat. */
+const FLASH_MS = 3500;
 
 let session: Session;
 let games: Game[] = [];
+let plan: PlanSlot[] = [];
 let gameIndex = 0;
 let timer: TimerState;
 let running = false;
 let lastTick = 0;
 let interval: number | undefined;
+let flashUntil = 0;
+let paintedRound = -1;
+const doneGames = new Set<number>();
 let soundOn = readPref("bjj.sound", true);
 
-const WAKE_TEXT: Record<WakeLockStatus, string> = {
-  off: "Display wach: aus",
+/* ---------- Wake lock and small feedback ---------- */
+
+let toastTimer: number | undefined;
+function toast(text: string): void {
+  const t = $("toast");
+  t.textContent = text;
+  t.hidden = false;
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (t.hidden = true), 6000);
+}
+
+const WAKE_LABEL: Record<WakeLockStatus, string> = {
+  off: "Display wach halten: aus",
   on: "Display bleibt an",
-  unsupported: "Display wach: nicht unterstützt",
-  blocked: "Display wach: blockiert",
+  unsupported: "Display wach halten wird nicht unterstützt",
+  blocked: "Display wach halten blockiert",
 };
 const wake = createWakeLock((status) => {
   const b = $("wakelock");
-  b.textContent = WAKE_TEXT[status];
-  b.classList.toggle("on", status === "on");
+  b.setAttribute("aria-pressed", String(status === "on"));
+  b.setAttribute("aria-label", WAKE_LABEL[status]);
+  b.title = WAKE_LABEL[status];
+  $("wake-dot").className = `dot ${status === "on" ? "on" : status === "off" ? "" : "blocked"}`;
+  if (status === "blocked" || status === "unsupported") {
+    toast("Das Display kann hier nicht wach gehalten werden. Stell die automatische Sperre fürs Training auf „Nie“.");
+  }
 });
+
+function announce(text: string): void {
+  $("announce").textContent = text;
+}
+
+/* ---------- Session and game selection (rare: full renders allowed) ---------- */
 
 function selectSession(id: string | undefined): void {
   const now = localStamp(new Date());
   session = content.sessions.find((s) => s.id === id) ?? defaultSession(content.sessions, now)!;
   games = session.games.map((g) => content.gamesById.get(g)!);
+  plan = buildPlan(session, games);
+  doneGames.clear();
   $("session").innerHTML = sessionOptions(content.sessions, session.id, now);
-  $("session-meta").textContent = sessionMeta(session);
-  const badge = statusBadge(sessionStatus(session, now));
-  const status = $("session-status");
-  status.textContent = badge.text;
-  status.className = badge.className;
+  $("session-title").textContent = session.title;
+  $("session-when").textContent = pickerWhen(session);
+  refreshStatus();
   const notes = session.notes ?? [];
   $("notes").hidden = notes.length === 0;
   $("notes-list").replaceChildren(...notes.map((n) => Object.assign(document.createElement("li"), { textContent: n })));
   selectGame(0);
 }
 
+function refreshStatus(): void {
+  const now = localStamp(new Date());
+  const st = sessionStatus(session, now);
+  const chip = $("session-status");
+  chip.textContent = statusText(st, session, now);
+  chip.className = `status ${st}`;
+}
+
+function renderPlan(): void {
+  $("plan").innerHTML = planStrip(plan, gameIndex, doneGames);
+  // Keep the active slot visible without moving the page itself.
+  const cur = $("plan").querySelector<HTMLElement>(".cur");
+  cur?.parentElement?.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
 function selectGame(index: number, round = 0): void {
   stop();
+  flashUntil = 0;
   gameIndex = index;
   timer = goToRound(initTimer(games[gameIndex]!.rounds), round);
-  $("tabs").innerHTML = gameTabs(games, gameIndex);
-  $("game").innerHTML = gameCard(games[gameIndex]!, principles);
+  renderPlan();
+  $("game").innerHTML = gameCard(games[gameIndex]!, plan[gameIndex]!, gameIndex + 1, games.length, principles);
+  paintedRound = -1;
   paint();
 }
+
+/* ---------- Per-tick paint: text and classes only ---------- */
 
 function paint(): void {
   const game = games[gameIndex]!;
   const round = game.rounds[timer.index]!;
-  $("round-no").textContent = String(timer.index + 1);
-  $("round-total").textContent = String(game.rounds.length);
-  const time = $("time");
-  time.textContent = clock(timer.remainingMs);
-  time.classList.toggle("hot", timer.phase === "work" && timer.remainingMs <= WARNING_MS);
-  const phase = phaseLabel(timer, running);
-  const ph = $("phase");
-  ph.textContent = phase.text;
-  ph.classList.toggle("alt", phase.alt);
+  const flash = performance.now() < flashUntil;
+  const view = clockView(timer, game, running, flash, plan[gameIndex + 1]);
+
   const box = $("clock");
-  box.classList.toggle("rest", timer.phase === "rest");
-  box.classList.toggle("done", timer.phase === "done");
-  $("rule").textContent = round.rule + (game.rotation && timer.phase !== "done" ? ` · ${game.rotation}` : "");
-  const goText = running ? "Pause" : timer.phase === "done" ? "Neu starten" : "Start";
-  $("go").textContent = goText;
-  $("dock-go").textContent = goText;
-  $("dock-time").textContent = time.textContent;
-  $("dock-phase").textContent = `R${timer.index + 1}/${game.rounds.length} · ${phase.text}`;
-  $("rounds").innerHTML = roundList(game, timer.index);
+  box.dataset.phase = timer.phase;
+  box.classList.toggle("flash", flash);
+  box.classList.toggle("hot", timer.phase === "work" && timer.remainingMs <= WARNING_MS);
+  $("dock").classList.toggle("flash", flash);
+
+  $("round-label").textContent = `Runde ${timer.index + 1} von ${game.rounds.length}`;
+  $("phase").textContent = view.phase;
+  $("time").textContent = clock(timer.remainingMs);
+  $("cue-label").textContent = view.cueLabel;
+  $("cue-text").textContent = view.cueText;
+  const sub = $("cue-sub");
+  sub.textContent = view.cueSub;
+  sub.hidden = view.cueSub === "";
+  $("go").textContent = view.primary;
+  $("dock-go").textContent = view.primary;
+  $("dock-time").textContent = clock(timer.remainingMs);
+  $("dock-phase").textContent = `R${timer.index + 1}/${game.rounds.length} · ${view.phase}`;
+
+  const total = timer.phase === "rest" ? (round.restSec ?? 0) * 1000 : round.durationSec * 1000;
+  const elapsed = timer.phase === "done" ? 1 : timer.phase === "ready" ? 0 : 1 - timer.remainingMs / total;
+  $("progress").style.width = `${Math.min(100, elapsed * 100).toFixed(2)}%`;
+  const mark = $("switch-mark");
+  mark.hidden = timer.phase !== "work" || round.switchAtSec === undefined;
+  if (round.switchAtSec !== undefined) mark.style.left = `${(round.switchAtSec / round.durationSec) * 100}%`;
+
+  paintSchedule();
+  ($("prev") as HTMLButtonElement).disabled = timer.index === 0;
+  ($("next") as HTMLButtonElement).disabled = timer.index >= game.rounds.length - 1;
+
+  if (paintedRound !== timer.index) {
+    paintedRound = timer.index;
+    $("pips").innerHTML = pips(game.rounds.length, timer.index);
+    document.querySelectorAll("#round-list button").forEach((b, i) => b.classList.toggle("cur", i === timer.index));
+  }
+}
+
+function paintSchedule(): void {
+  const slot = plan[gameIndex]!;
+  const now = localStamp(new Date());
+  const live = sessionStatus(session, now) === "current" && timer.phase !== "done";
+  const late = live ? overrunMin(slot, now.slice(11)) : 0;
+  const el = $("sched");
+  el.textContent = late > 0 ? `+${late} min über Plan` : `Plan bis ${slot.end}`;
+  el.classList.toggle("late", late > 0);
+}
+
+/* ---------- Timer loop ---------- */
+
+const EVENT_TEXT: Partial<Record<TimerEvent, string>> = {
+  switch: "Wechsel Top und Bottom",
+  roundEnd: "Runde vorbei",
+  restEnd: "Erholung vorbei, nächste Runde",
+  done: "Spiel beendet",
+};
+
+function handleEvents(events: TimerEvent[]): void {
+  for (const e of events) {
+    signal(e, soundOn);
+    if (e === "switch") {
+      flashUntil = performance.now() + FLASH_MS;
+      // Repaint once the flash is over, also when the coach paused the clock meanwhile.
+      window.setTimeout(paint, FLASH_MS + 50);
+    }
+    const text = EVENT_TEXT[e];
+    if (text) announce(text);
+    if (e === "done") {
+      doneGames.add(gameIndex);
+      renderPlan();
+    }
+  }
 }
 
 function tick(): void {
@@ -96,8 +200,8 @@ function tick(): void {
   const r = advance(timer, now - lastTick);
   lastTick = now;
   timer = r.state;
-  for (const e of r.events) signal(e, soundOn);
-  if (timer.phase === "done") stop();
+  handleEvents(r.events);
+  if (timer.phase === "done" || timer.phase === "ready") stop();
   paint();
 }
 
@@ -105,9 +209,10 @@ function run(): void {
   unlockAudio();
   const r = start(timer);
   timer = r.state;
-  r.events.forEach((e) => signal(e, soundOn));
+  handleEvents(r.events);
   running = true;
   lastTick = performance.now();
+  window.clearInterval(interval);
   interval = window.setInterval(tick, 200);
   if (!wake.wanted) void wake.enable();
   paint();
@@ -119,20 +224,33 @@ function stop(): void {
   interval = undefined;
 }
 
-$("go").addEventListener("click", () => {
+function primaryAction(): void {
   if (running) {
     stop();
     paint();
-  } else run();
-});
+  } else if (timer.phase === "done") {
+    // The next game starts in "ready": the coach explains the rules before the clock runs.
+    if (gameIndex < games.length - 1) selectGame(gameIndex + 1);
+    else selectGame(0);
+  } else {
+    run();
+  }
+}
+
+/* ---------- Wiring ---------- */
+
+$("go").addEventListener("click", primaryAction);
+$("dock-go").addEventListener("click", primaryAction);
 $("reset").addEventListener("click", () => selectGame(gameIndex, timer.index));
 $("next").addEventListener("click", () => selectGame(gameIndex, Math.min(timer.index + 1, games[gameIndex]!.rounds.length - 1)));
 $("prev").addEventListener("click", () => selectGame(gameIndex, Math.max(timer.index - 1, 0)));
-$("rounds").addEventListener("click", (e) => {
+$("game").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("[data-round]");
-  if (b) selectGame(gameIndex, Number(b.dataset.round));
+  if (!b) return;
+  selectGame(gameIndex, Number(b.dataset.round));
+  $("clock").scrollIntoView({ behavior: "smooth", block: "start" });
 });
-$("tabs").addEventListener("click", (e) => {
+$("plan").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("[data-game]");
   if (b) selectGame(Number(b.dataset.game));
 });
@@ -141,27 +259,40 @@ $("session").addEventListener("change", (e) => {
 });
 window.addEventListener("hashchange", () => selectSession(location.hash.slice(1)));
 $("wakelock").addEventListener("click", () => void (wake.wanted ? wake.disable() : wake.enable()));
-const soundButton = $("sound");
-const paintSound = () => (soundButton.textContent = `Ton: ${soundOn ? "an" : "aus"}`);
-soundButton.addEventListener("click", () => {
+
+function paintSound(): void {
+  const b = $("sound");
+  b.setAttribute("aria-pressed", String(soundOn));
+  b.setAttribute("aria-label", soundOn ? "Ton an" : "Ton aus");
+  b.title = soundOn ? "Ton an" : "Ton aus";
+  $("sound-icon").setAttribute("href", soundOn ? "#i-sound-on" : "#i-sound-off");
+}
+$("sound").addEventListener("click", () => {
   soundOn = !soundOn;
   writePref("bjj.sound", soundOn);
+  unlockAudio();
   paintSound();
 });
-$("dock-go").addEventListener("click", () => $("go").click());
+
 $("dock-jump").addEventListener("click", () => $("clock").scrollIntoView({ behavior: "smooth", block: "start" }));
-// The dock only shows while the big clock is off screen, so time and Start/Pause are never out of reach.
+// The dock only shows while the big clock is off screen, so time and the main action are never out of reach.
 const clockObserver = new IntersectionObserver(([entry]) => {
   $("dock").hidden = entry?.isIntersecting ?? true;
 });
 clockObserver.observe($("clock"));
 
 document.addEventListener("keydown", (e) => {
-  if (e.code === "Space" && !(e.target instanceof HTMLSelectElement)) {
-    e.preventDefault();
-    $("go").click();
-  }
+  // Space on a focused control already activates it; handling it here too would toggle twice.
+  if (e.code !== "Space" || (e.target as HTMLElement).closest("button, select, input, summary, a")) return;
+  e.preventDefault();
+  primaryAction();
 });
+
+// The status chip and the schedule depend on the wall clock, not only on timer ticks.
+window.setInterval(() => {
+  refreshStatus();
+  if (!running) paintSchedule();
+}, 30_000);
 
 paintSound();
 selectSession(location.hash.slice(1) || undefined);

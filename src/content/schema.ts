@@ -40,6 +40,9 @@ export const gameSchema = z
     title: text,
     shortTitle: text,
     durationLabel: text,
+    // Planned minutes including explanation and rotation, not just the sum of the rounds:
+    // the session schedule is built from these, so it matches the clock on the wall.
+    plannedMin: z.number().int().positive(),
     lead: text,
     setup: text,
     roles: z.tuple([roleSchema, roleSchema]),
@@ -106,12 +109,21 @@ export function crossCheck(bundle: ContentBundle): string[] {
     }
   }
 
+  const gamesById = new Map(bundle.games.map((g) => [g.id, g]));
   const sessionIds = new Set<string>();
   for (const session of bundle.sessions) {
     if (sessionIds.has(session.id)) errors.push(`duplicate session id "${session.id}"`);
     sessionIds.add(session.id);
+    let planned = 0;
     for (const g of session.games) {
-      if (!gameIds.has(g)) errors.push(`session "${session.id}" references unknown game "${g}"`);
+      const game = gamesById.get(g);
+      if (!game) errors.push(`session "${session.id}" references unknown game "${g}"`);
+      else planned += game.plannedMin;
+    }
+    // A plan that does not add up drifts on the mat; catch it before the session, not during it.
+    const booked = session.durationMin + (session.rollingMin ?? 0);
+    if (planned !== booked) {
+      errors.push(`session "${session.id}": games plan ${planned} min, but durationMin + rollingMin is ${booked} min`);
     }
   }
   return errors;

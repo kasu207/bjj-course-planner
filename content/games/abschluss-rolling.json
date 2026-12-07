@@ -3,6 +3,7 @@
   "title": "Abschluss und Rolling",
   "shortTitle": "Rolling",
   "durationLabel": "3 min + 30 min",
+  "plannedMin": 33,
   "lead": "Das Rolling ist der Test: Tauchen die Prinzipien ohne Punkteregeln und Ansage auf?",
   "setup": "Abschluss im Kreis: Jeder nennt ein Prinzip, das funktioniert hat. Jeder wählt still ein Fokus-Prinzip und sagt es nur dir.",
   "roles": [

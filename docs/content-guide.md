@@ -9,15 +9,16 @@ Wie Spiele, Einheiten und Prinzipien geschrieben werden. Das Schema in
 | --- | --- |
 | `id` | kebab-case, deutsch, beschreibt das Spiel (`drei-ziele`). Gleich dem Dateinamen. |
 | `title` / `shortTitle` | Titel auf der Karte / Beschriftung des Tabs (max. ca. 10 Zeichen). |
-| `durationLabel` | Zeitangabe für den Plan, z. B. `12 min`. |
+| `durationLabel` | Zeitangabe als Text, z. B. `12 min`. |
+| `plannedMin` | Geplante Minuten inklusive Erklären und Partnerwechsel. Daraus entstehen die Uhrzeiten im Ablauf; die Summe aller Spiele einer Einheit muss `durationMin + rollingMin` ergeben. |
 | `lead` | Ein Satz: Was lernen die Spieler durch dieses Spiel? |
 | `setup` | Startposition und Ausgangslage. |
 | `roles` | Genau zwei Rollen mit Label und Siegbedingung. Meist `B · Top-Player` und `A · Bottom-Player`. |
-| `rounds` | Je Runde Dauer in Sekunden, die Regel dieser Runde, optional `switchAtSec` (Wechsel Top/Bottom innerhalb der Runde) und `restSec`. |
+| `rounds` | Je Runde Dauer in Sekunden, die Regel dieser Runde, optional `switchAtSec` (Wechsel Top/Bottom innerhalb der Runde) und `restSec`. Ohne `restSec` hält der Timer nach der Runde an, damit der Trainer die Leitfrage stellt; mit `restSec` läuft eine Erholung und danach automatisch die nächste Runde (Rolling). |
 | `rotation` | Optional, z. B. `Partnerwechsel nach jeder Runde`; erscheint unter der Rundenregel. |
 | `principles` | ids aus `content/principles.json`. |
 | `constraintLevers` | `task`, `environment`, `individual`: welche Hebel das Spiel nutzt. |
-| `questions` | Leitfragen für die Pause zwischen den Runden. |
+| `questions` | Leitfragen. Nach Runde n zeigt die Uhr Frage n (zyklisch), also in der Reihenfolge der Runden schreiben. |
 | `tips` | Worauf der Trainer achtet und wann er eingreift. |
 | `adjustments` | Handicaps und Erleichterungen für gemischte Paare. |
 | `safety` | Konkrete Verbote für diese Position. |

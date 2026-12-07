@@ -32,7 +32,21 @@ src/timer (State Machine) ─► src/main.ts (Controller, Zustand) ─► src/ui
 1. `loadContent()` liest alle JSON-Dateien zur Build-Zeit ein (Vite-Glob), parst sie mit Zod und prüft Querverweise.
 2. `defaultSession()` wählt die laufende oder nächste Einheit nach lokaler Uhrzeit; `#<session-id>` im URL überschreibt das.
 3. Pro Spiel erzeugt `initTimer()` den Timer-Zustand. Ein 200-ms-Intervall füttert `advance()` mit der real vergangenen Zeit.
-4. Events der Engine (`switch`, `warning`, `roundEnd`, …) gehen an `signal()` für Ton und Vibration.
+4. Events der Engine (`switch`, `warning`, `roundEnd`, …) gehen an `signal()` für Ton und Vibration. `switch` färbt die Uhr 3,5 s orange.
+5. `buildPlan()` rechnet aus `plannedMin` die Uhrzeiten des Ablaufs; während der Einheit zeigt die Uhr, ob das Spiel über Plan läuft.
+
+## Zustände der Uhr
+
+| Zustand | Farbe | Was die Uhr zeigt | Hauptknopf |
+| --- | --- | --- | --- |
+| Bereit, Runde 1 | Mattenblau | Ansage: Regel der Runde | Start |
+| Bereit, ab Runde 2 | Mattenblau | Leitfrage, darunter die nächste Regel | Runde n starten |
+| Läuft | Mattenblau, letzte 10 s Gelb | Regel der Runde, Fortschritt mit Wechsel-Markierung | Anhalten |
+| Wechsel Top/Bottom | Orange, 3,5 s | „Wechsel Top / Bottom“ groß | Anhalten |
+| Erholung (nur mit `restSec`) | Schiefer | Leitfrage, danach-Regel | Anhalten |
+| Spiel beendet | Grün | nächstes Spiel mit geplanter Uhrzeit | Weiter: nächstes Spiel |
+
+`paint()` ändert pro Tick nur Texte und Klassen. Listen (Ablauf, Runden) werden nur bei Spiel- oder Einheitenwechsel neu gerendert, damit ein Tipp nie auf ein gerade ersetztes Element fällt.
 
 ## Qualitätssicherung
 

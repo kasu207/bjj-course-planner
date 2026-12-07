@@ -3,6 +3,7 @@
   "title": "Spiel 1 – Kopf & Ellbogen",
   "shortTitle": "Spiel 1",
   "durationLabel": "8 min",
+  "plannedMin": 8,
   "lead": "Von den Knien aus: Head Control und offene Ellbogen entscheiden über die Position, bevor jemand am Boden liegt.",
   "setup": "Beide knien frontal, Handkontakt. Ziel für beide: Kontrolle gewinnen, ohne kontrolliert zu werden.",
   "roles": [

@@ -3,6 +3,7 @@
   "title": "Spiel 0 – Füße folgen",
   "shortTitle": "Spiel 0",
   "durationLabel": "Warm-up · 6 min",
+  "plannedMin": 6,
   "lead": "Bottom-Player setzen die Füße wie Hände ein und halten den Top-Player vor den Knien, ohne Hände.",
   "setup": "A liegt auf dem Rücken, B steht außerhalb der Beinreichweite.",
   "roles": [

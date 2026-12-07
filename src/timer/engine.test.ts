@@ -27,12 +27,16 @@ describe("timer engine", () => {
     expect(r.events).toEqual(["warning"]);
   });
 
-  it("moves to the next round and resets switch state", () => {
+  it("stops at the next round in ready so the coach can ask the guiding question", () => {
     const r = advance(run([{ durationSec: 10, switchAtSec: 5 }, { durationSec: 10, switchAtSec: 5 }]), 10_000);
     expect(r.events).toEqual(["switch", "roundEnd"]);
-    expect(r.state.index).toBe(1);
-    expect(r.state.phase).toBe("work");
-    expect(r.state.switched).toBe(false);
+    expect(r.state).toMatchObject({ index: 1, phase: "ready", remainingMs: 10_000, switched: false });
+  });
+
+  it("finishes after a rest that follows the last round", () => {
+    const r = advance(run([{ durationSec: 5, restSec: 5 }]), 10_000);
+    expect(r.events).toEqual(["roundEnd", "restEnd", "done"]);
+    expect(r.state.phase).toBe("done");
   });
 
   it("runs rests between rounds", () => {
@@ -45,14 +49,21 @@ describe("timer engine", () => {
     expect(r.state).toMatchObject({ index: 1, phase: "work" });
   });
 
-  it("catches up across several boundaries after a long pause in the background", () => {
-    const r = advance(run([{ durationSec: 5 }, { durationSec: 5 }, { durationSec: 5 }]), 60_000);
-    expect(r.events).toEqual(["roundEnd", "roundEnd", "done"]);
+  it("catches up across rests and rounds after a long pause in the background", () => {
+    const rounds = [{ durationSec: 5, restSec: 5 }, { durationSec: 5, restSec: 5 }, { durationSec: 5 }];
+    const r = advance(run(rounds), 60_000);
+    expect(r.events).toEqual(["roundEnd", "restEnd", "roundEnd", "restEnd", "done"]);
     expect(r.state.phase).toBe("done");
   });
 
+  it("does not run past a round boundary without a rest, even with a large step", () => {
+    const r = advance(run([{ durationSec: 5 }, { durationSec: 5 }]), 60_000);
+    expect(r.events).toEqual(["roundEnd"]);
+    expect(r.state).toMatchObject({ index: 1, phase: "ready" });
+  });
+
   it("restarts from round 1 after done", () => {
-    const done = advance(run([{ durationSec: 5 }, { durationSec: 5 }]), 10_000).state;
+    const done = advance(run([{ durationSec: 5, restSec: 1 }, { durationSec: 5 }]), 11_000).state;
     const r = start(done);
     expect(r.state).toMatchObject({ index: 0, phase: "work", remainingMs: 5000 });
   });
