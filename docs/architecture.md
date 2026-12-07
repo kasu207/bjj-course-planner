@@ -39,6 +39,7 @@ src/timer (State Machine) ─► src/main.ts (Controller, Zustand) ─► src/ui
 
 | Zustand | Farbe | Was die Uhr zeigt | Hauptknopf |
 | --- | --- | --- | --- |
+| Vorlauf (`prepSec`, Standard 10 s) | Dunkles Gelb, Zeit gelb | „Fertig machen“, Regel der Runde, Pieptöne bei 3-2-1 | Anhalten |
 | Bereit, Runde 1 | Mattenblau | Ansage: Regel der Runde | Start |
 | Bereit, ab Runde 2 | Mattenblau | Leitfrage, darunter die nächste Regel | Runde n starten |
 | Läuft | Mattenblau, letzte 10 s Gelb | Regel der Runde, Fortschritt mit Wechsel-Markierung | Anhalten |

@@ -3,6 +3,9 @@ import { devices, expect, test, type Page } from "@playwright/test";
 // The evening before the first planned session: the app must open that session by itself.
 const EVENING_BEFORE = new Date(2026, 11, 6, 20, 0);
 
+/** Default count-in after tapping Start (DEFAULT_PREP_SEC). */
+const PREP = 10_000;
+
 async function open(page: Page, at = EVENING_BEFORE) {
   await page.clock.install({ time: at });
   await page.goto("/");
@@ -25,7 +28,7 @@ test("says Heute on the day of the session", async ({ page }) => {
 test("flashes the top/bottom switch and then shows it as done", async ({ page }) => {
   await open(page);
   await page.locator("#go").click();
-  await page.clock.runFor(46_000);
+  await page.clock.runFor(PREP + 46_000);
   await expect(page.locator("#clock")).toHaveClass(/flash/);
   await expect(page.locator("#phase")).toHaveText("Wechsel Top / Bottom");
   await expect(page.locator("#time")).toHaveText("0:44");
@@ -37,7 +40,7 @@ test("flashes the top/bottom switch and then shows it as done", async ({ page })
 test("stops between rounds and shows the guiding question", async ({ page }) => {
   await open(page);
   await page.locator("#go").click();
-  await page.clock.runFor(91_000);
+  await page.clock.runFor(PREP + 91_000);
   await expect(page.locator("#phase")).toHaveText("Runde 2 bereit");
   await expect(page.locator("#cue-label")).toHaveText("Leitfrage");
   await expect(page.locator("#cue-text")).toHaveText("Wo war dein Knie, kurz bevor er durchkam?");
@@ -49,7 +52,7 @@ test("after the last round offers the next game in one tap", async ({ page }) =>
   await open(page);
   for (let i = 0; i < 3; i++) {
     await page.locator("#go").click();
-    await page.clock.runFor(91_000);
+    await page.clock.runFor(PREP + 91_000);
   }
   await expect(page.locator("#phase")).toHaveText("Spiel beendet");
   await expect(page.locator("#go")).toHaveText("Weiter: Kopf & Ellbogen");
@@ -63,7 +66,7 @@ test("rests run on their own between rolling rounds", async ({ page }) => {
   await open(page);
   await page.locator("#plan [data-game='6']").click();
   await page.locator("#go").click();
-  await page.clock.runFor(300_500);
+  await page.clock.runFor(PREP + 300_500);
   await expect(page.locator("#clock")).toHaveAttribute("data-phase", "rest");
   await expect(page.locator("#phase")).toHaveText("Erholung");
   await page.clock.runFor(60_000);
@@ -96,7 +99,7 @@ test("shows a dock with time and the main action once the clock scrolls away", a
   await page.locator("#game .sec").last().scrollIntoViewIfNeeded();
   await expect(page.locator("#dock")).toBeVisible();
   await page.locator("#dock-go").click();
-  await page.clock.runFor(5_000);
+  await page.clock.runFor(PREP + 5_000);
   await expect(page.locator("#dock-time")).toHaveText("1:25");
   await expect(page.locator("#dock-go")).toHaveText("Anhalten");
 });
@@ -130,8 +133,8 @@ test("round length can be adjusted on the phone and survives a reload", async ({
   await expect(page.locator("#adjust-label")).toContainText("statt 1:30");
 
   await page.locator("#edit-times").click();
-  await page.locator("[data-round-edit='1'][data-delta='-15']").click();
-  await expect(page.locator("#round-list .edit-row").nth(1).locator("output")).toHaveText("1:15");
+  await page.locator("[data-step='durationSec'][data-round-edit='1'][data-delta='-15']").click();
+  await expect(page.locator(".step-input[data-field='durationSec'][data-round-edit='1']")).toHaveValue("1:15");
   await expect(page.locator("#round-list .changed")).toHaveCount(2);
 
   await page.reload();
@@ -139,7 +142,7 @@ test("round length can be adjusted on the phone and survives a reload", async ({
 
   // The switch keeps its place in the middle of the longer round.
   await page.locator("#go").click();
-  await page.clock.runFor(61_000);
+  await page.clock.runFor(PREP + 61_000);
   await expect(page.locator("#phase")).toHaveText("Wechsel Top / Bottom");
 
   await page.locator("#go").click();
@@ -155,7 +158,44 @@ test("a running round keeps its length when adjusted", async ({ page }) => {
   await page.locator("#go").click();
   await expect(page.locator("#adjust")).toBeHidden();
   await page.locator("#edit-times").click();
-  await page.locator("[data-round-edit='0'][data-delta='15']").click();
+  await page.locator("[data-step='durationSec'][data-round-edit='0'][data-delta='15']").click();
   await expect(page.locator("#toast")).toBeVisible();
-  await expect(page.locator("#round-list .edit-row").first().locator("output")).toHaveText("1:30");
+  await expect(page.locator(".step-input[data-field='durationSec'][data-round-edit='0']")).toHaveValue("1:30");
+});
+
+test("counts in before a round and the count-in is adjustable per round", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#adjust-label")).toContainText("10 s Vorlauf");
+  await page.locator("#go").click();
+  await page.clock.runFor(3_000);
+  await expect(page.locator("#clock")).toHaveAttribute("data-phase", "prep");
+  await expect(page.locator("#phase")).toHaveText("Fertig machen");
+  await expect(page.locator("#time")).toHaveText("0:07");
+  await page.clock.runFor(7_000);
+  await expect(page.locator("#clock")).toHaveAttribute("data-phase", "work");
+  await expect(page.locator("#time")).toHaveText("1:30");
+
+  await page.locator("#go").click();
+  await page.locator("#reset").click();
+  await page.locator("#edit-times").click();
+  const prep = page.locator(".step-input[data-field='prepSec'][data-round-edit='0']");
+  await prep.fill("0");
+  await prep.press("Enter");
+  await expect(page.locator("#adjust-label")).toContainText("ohne Vorlauf");
+  await page.locator("#go").click();
+  await expect(page.locator("#clock")).toHaveAttribute("data-phase", "work");
+});
+
+test("a round length can be typed directly, e.g. four minutes", async ({ page }) => {
+  await open(page);
+  await page.locator("#edit-times").click();
+  const input = page.locator(".step-input[data-field='durationSec'][data-round-edit='0']");
+  await input.fill("4");
+  await input.press("Enter");
+  await expect(page.locator("#time")).toHaveText("4:00");
+  await expect(input).toHaveValue("4:00");
+  await input.fill("quatsch");
+  await input.press("Enter");
+  await expect(page.locator("#toast")).toContainText("nicht erkannt");
+  await expect(page.locator("#time")).toHaveText("4:00");
 });

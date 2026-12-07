@@ -9,6 +9,8 @@ interface Tone {
 }
 
 const TONES: Record<TimerEvent, Tone> = {
+  prep: { count: 1, freq: 523 },
+  count: { count: 1, freq: 784 },
   start: { count: 1, freq: 1046 },
   switch: { count: 2, freq: 660 },
   warning: { count: 1, freq: 740 },
