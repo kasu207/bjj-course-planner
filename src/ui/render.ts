@@ -32,10 +32,10 @@ export function pickerWhen(s: Session): string {
 
 /* ---------- Plan strip ---------- */
 
-export function planStrip(plan: PlanSlot[], current: number, done: ReadonlySet<number>): string {
+export function planStrip(plan: PlanSlot[], current: number, done: ReadonlySet<number>, peek = -1): string {
   return plan
     .map((slot, i) => {
-      const cls = ["slot", i === current ? "cur" : "", done.has(i) ? "done" : ""].filter(Boolean).join(" ");
+      const cls = ["slot", i === current ? "cur" : "", done.has(i) ? "done" : "", i === peek && i !== current ? "peek" : ""].filter(Boolean).join(" ");
       const tick = done.has(i) ? `<svg class="ico" aria-label="erledigt"><use href="#i-check"/></svg>` : "";
       return `<li><button type="button" class="${cls}" data-game="${i}"${i === current ? ' aria-current="step"' : ""}><span class="slot-time">${esc(slot.start)}${tick}</span><span class="slot-name">${esc(shortName(slot.game))}</span></button></li>`;
     })
@@ -216,4 +216,15 @@ export function gameCard(game: Game, slot: PlanSlot, position: number, total: nu
     </div>
 
     ${game.adjustments.length ? `<section class="sec"><h3>Anpassungen</h3>${list(game.adjustments)}</section>` : ""}`;
+}
+
+/** Banner on a previewed game: the clock keeps running for the other one. */
+export function peekBar(active: Game, roundNo: number): string {
+  return `<div class="peek-bar" role="note">
+    <p>Vorschau. Die Uhr läuft weiter für <b>${esc(shortName(active))}</b>, Runde ${roundNo}.</p>
+    <div class="peek-actions">
+      <button type="button" class="primary" id="peek-back">Zurück zum laufenden Spiel</button>
+      <button type="button" class="link-btn" id="peek-load">Dieses Spiel laden</button>
+    </div>
+  </div>`;
 }
