@@ -49,12 +49,19 @@ export function shortName(game: Game): string {
 
 /* ---------- Clock: view model ---------- */
 
+export interface Glance {
+  label: string;
+  lines: string[];
+  sub: string;
+}
+
 export interface ClockView {
   phase: string;
-  cueLabel: string;
-  cueText: string;
-  cueSub: string;
   primary: string;
+  /** What matters on the mat right now. */
+  now: Glance;
+  /** What the coach announces next: the next round, or the next game's briefing. */
+  next: Glance;
 }
 
 export function questionFor(game: Game, roundIndex: number): string {
@@ -62,61 +69,68 @@ export function questionFor(game: Game, roundIndex: number): string {
   return game.questions[Math.max(0, roundIndex - 1) % game.questions.length]!;
 }
 
+const glance = (label: string, lines: string[], sub = ""): Glance => ({ label, lines, sub });
+
+function nextGameGlance(next: PlanSlot | undefined): Glance {
+  return next
+    ? glance(`Nächstes Spiel · ${next.start} · ${shortName(next.game)}`, next.game.briefing)
+    : glance("Danach", ["Ende der Einheit"]);
+}
+
+function nextGlance(t: TimerState, game: Game, next: PlanSlot | undefined): Glance {
+  if (t.phase === "done") return nextGameGlance(next);
+  const upcoming = game.rounds[t.index + 1];
+  if (!upcoming) return nextGameGlance(next);
+  return glance(`Danach Runde ${t.index + 2}`, [upcoming.short]);
+}
+
 export function clockView(t: TimerState, game: Game, running: boolean, flash: boolean, next: PlanSlot | undefined): ClockView {
   const round = game.rounds[t.index]!;
   const n = t.index + 1;
-  const afterRotation = game.rotation ? ` · ${game.rotation}` : "";
+  const after = nextGlance(t, game, next);
+  const inRound = glance(`Runde ${n}`, [round.short], game.rotation ?? "");
 
-  if (flash) {
-    return { phase: "Wechsel Top / Bottom", cueLabel: `Regel Runde ${n}`, cueText: round.rule, cueSub: "", primary: "Anhalten" };
-  }
+  if (flash) return { phase: "Wechsel Top / Bottom", primary: "Anhalten", now: inRound, next: after };
   switch (t.phase) {
     case "prep":
-      return {
-        phase: running ? "Fertig machen" : "Vorlauf angehalten",
-        cueLabel: `Gleich Runde ${n}`,
-        cueText: round.rule,
-        cueSub: "",
-        primary: running ? "Anhalten" : "Weiter",
-      };
+      return { phase: running ? "Fertig machen" : "Vorlauf angehalten", primary: running ? "Anhalten" : "Weiter", now: inRound, next: after };
     case "ready":
       if (t.index === 0) {
-        return { phase: "Bereit", cueLabel: `Ansage Runde 1`, cueText: round.rule, cueSub: "", primary: "Start" };
+        return { phase: "Bereit", primary: "Start", now: glance(`Ansage · ${shortName(game)}`, game.briefing), next: glance("Runde 1", [round.short]) };
       }
       return {
         phase: `Runde ${n} bereit`,
-        cueLabel: "Leitfrage",
-        cueText: questionFor(game, t.index),
-        cueSub: `Dann Runde ${n}: ${round.rule}${afterRotation}`,
         primary: `Runde ${n} starten`,
+        now: glance(`Runde ${n}`, [round.short], `Frage: ${questionFor(game, t.index)}`),
+        next: after,
       };
     case "work":
       return {
         phase: !running ? "Angehalten" : round.switchAtSec !== undefined && t.switched ? "Top / Bottom getauscht" : "Läuft",
-        cueLabel: `Regel Runde ${n}`,
-        cueText: round.rule,
-        cueSub: "",
         primary: running ? "Anhalten" : "Weiter",
+        now: inRound,
+        next: after,
       };
-    case "rest": {
-      const upcoming = game.rounds[t.index + 1];
+    case "rest":
       return {
         phase: running ? "Erholung" : "Erholung angehalten",
-        cueLabel: "Leitfrage",
-        cueText: questionFor(game, t.index + 1),
-        cueSub: upcoming ? `Danach Runde ${n + 1}: ${upcoming.rule}` : "Danach: Spiel beendet",
         primary: running ? "Anhalten" : "Weiter",
+        now: glance("Erholung · Frage", [questionFor(game, t.index + 1)]),
+        next: after,
       };
-    }
     case "done":
       return {
         phase: "Spiel beendet",
-        cueLabel: next ? `Nächstes Spiel · geplant ${next.start}` : "Einheit",
-        cueText: next ? shortName(next.game) : "Alle Spiele sind durch.",
-        cueSub: next ? next.game.lead : "",
         primary: next ? `Weiter: ${shortName(next.game)}` : "Nochmal von vorn",
+        now: nextGameGlance(next),
+        next: nextGameGlance(next),
       };
   }
+}
+
+/** Bullets only when there are several lines; one line reads better as a plain statement. */
+export function glanceList(g: Glance): string {
+  return g.lines.map((l) => `<li>${esc(l)}</li>`).join("");
 }
 
 export function pips(total: number, current: number): string {
@@ -167,55 +181,67 @@ export function roundList(rows: RoundRow[], current: number, editing: boolean, d
     .join("");
 }
 
-export function gameCard(game: Game, slot: PlanSlot, position: number, total: number, principles: Map<string, Principle>, rows: RoundRow[], defaultPrep: number): string {
+export function gameCard(
+  game: Game,
+  slot: PlanSlot,
+  position: number,
+  total: number,
+  principles: Map<string, Principle>,
+  rows: RoundRow[],
+  defaultPrep: number,
+  preview = false,
+): string {
   const chips = game.principles
     .map((id) => principles.get(id))
     .filter((p): p is Principle => p !== undefined)
     .map((p) => `<li title="${esc(p.summary)}">${esc(p.title)}</li>`)
     .join("");
   const [a, b] = game.roles;
+  // The active game's briefing already sits large under the clock; a preview needs it here.
+  const briefing = preview ? `<ul class="briefing">${game.briefing.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : "";
   return `
     <p class="game-kicker">${position} von ${total} · ${esc(slot.start)}–${esc(slot.end)} · ${game.plannedMin} min</p>
     <h2>${esc(shortName(game))}</h2>
-    <p class="lead">${esc(game.lead)}</p>
-    <ul class="chips" aria-label="Prinzipien">${chips}</ul>
+    ${briefing}
+    <details class="details"${preview ? " open" : ""}>
+      <summary>Details zum Spiel</summary>
+      <p class="lead">${esc(game.lead)}</p>
+      <ul class="chips" aria-label="Prinzipien">${chips}</ul>
 
-    <section class="sec">
-      <h3>Ansage</h3>
-      <p>${esc(game.setup)}</p>
-      <div class="roles">
-        <div class="role"><b>${esc(a.label)}</b>${esc(a.text)}</div>
-        <div class="role"><b>${esc(b.label)}</b>${esc(b.text)}</div>
-      </div>
-      <div class="safety"><b>Sicherheit</b>${esc(game.safety)}</div>
-    </section>
-
-    <section class="sec">
-      <div class="sec-head">
-        <h3>Runden</h3>
-        <button type="button" class="link-btn" id="edit-times" aria-pressed="false">Zeiten anpassen</button>
-      </div>
-      <ol class="rounds" id="round-list">${roundList(rows, 0, false, defaultPrep)}</ol>
-      <div class="edit-bar" id="edit-bar" hidden>
-        <p class="hint">Zeit antippen und eintippen (Runde: 4 = 4 min, 4:30; Vorlauf: 10 = 10 s) oder mit − / + ändern. Vorlauf ist der Countdown nach Start. Gilt für dieses Spiel auf diesem Handy; eine laufende Runde bleibt unverändert.</p>
-        <button type="button" class="link-btn" id="reset-times">Standard wiederherstellen</button>
-      </div>
-      ${game.rotation ? `<p class="lead">${esc(game.rotation)}</p>` : ""}
-    </section>
-
-    <div class="cols">
       <section class="sec">
-        <h3>Zwischen den Runden</h3>
+        <h3>Aufbau</h3>
+        <p>${esc(game.setup)}</p>
+        <div class="roles">
+          <div class="role"><b>${esc(a.label)}</b>${esc(a.text)}</div>
+          <div class="role"><b>${esc(b.label)}</b>${esc(b.text)}</div>
+        </div>
+        <div class="safety"><b>Sicherheit</b>${esc(game.safety)}</div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head">
+          <h3>Runden</h3>
+          <button type="button" class="link-btn" id="edit-times" aria-pressed="false">Zeiten anpassen</button>
+        </div>
+        <ol class="rounds" id="round-list">${roundList(rows, 0, false, defaultPrep)}</ol>
+        <div class="edit-bar" id="edit-bar" hidden>
+          <p class="hint">Zeit antippen und eintippen (Runde: 4 = 4 min, 4:30; Vorlauf: 10 = 10 s) oder mit − / + ändern. Gilt für dieses Spiel auf diesem Handy; eine laufende Runde bleibt unverändert.</p>
+          <button type="button" class="link-btn" id="reset-times">Standard wiederherstellen</button>
+        </div>
+        ${game.rotation ? `<p class="lead">${esc(game.rotation)}</p>` : ""}
+      </section>
+
+      <section class="sec">
+        <h3>Leitfragen</h3>
         ${game.questions.map((q) => `<p class="q">„${esc(q)}“</p>`).join("")}
       </section>
       <section class="sec">
         <h3>Beobachten</h3>
         ${list(game.tips)}
-        <p style="margin-top:10px"><b>Es greift, wenn:</b> ${esc(game.successCriteria)}</p>
+        <p class="ok"><b>Es greift, wenn:</b> ${esc(game.successCriteria)}</p>
       </section>
-    </div>
-
-    ${game.adjustments.length ? `<section class="sec"><h3>Anpassungen</h3>${list(game.adjustments)}</section>` : ""}`;
+      ${game.adjustments.length ? `<section class="sec"><h3>Anpassungen</h3>${list(game.adjustments)}</section>` : ""}
+    </details>`;
 }
 
 /** Banner on a previewed game: the clock keeps running for the other one. */

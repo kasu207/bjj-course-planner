@@ -63,3 +63,11 @@ src/timer (State Machine) ─► src/main.ts (Controller, Zustand) ─► src/ui
 Siehe ADR 0004. Die Schemas in `src/content/schema.ts` sind so geschnitten, dass ein späteres
 API (z. B. `api/` mit Hono und SQLite) sie direkt für Request-Validierung wiederverwenden kann.
 Der Loader ist die einzige Stelle, die wüsste, woher die Daten kommen.
+
+## Bodenansicht
+
+Das Handy liegt beim Training am Mattenrand, der Trainer liest im Stehen aus etwa 1,5 m.
+Deshalb zeigt der erste Bildschirm nur: Zeit, Bedienung und ein umschaltbares Feld
+„Jetzt / Als Nächstes“ mit 1–5 kurzen Zeilen (`briefing`, `short`) in mindestens 24 px.
+Alle ausführlichen Texte liegen hinter „Details zum Spiel“. Die App ist immer dunkel,
+weil Hallenlicht auf hellen Bildschirmen stärker blendet. Beim Start scrollt die Uhr nach oben.

@@ -5,6 +5,13 @@
   "durationLabel": "8 min",
   "plannedMin": 8,
   "lead": "Von den Knien aus: Head Control und offene Ellbogen entscheiden über die Position, bevor jemand am Boden liegt.",
+  "briefing": [
+    "Beide auf den Knien, frontal",
+    "1 Punkt: Head Control 3 s",
+    "1 Punkt: Underhook",
+    "3 Punkte: hinter Ellbogen, Chest-to-Back",
+    "Partnerwechsel nach jeder Runde"
+  ],
   "setup": "Beide knien frontal, Handkontakt. Ziel für beide: Kontrolle gewinnen, ohne kontrolliert zu werden.",
   "roles": [
     {
@@ -19,14 +26,17 @@
   "rounds": [
     {
       "durationSec": 120,
+      "short": "Freies Spiel",
       "rule": "Freies Spiel nach den Punkteregeln."
     },
     {
       "durationSec": 120,
+      "short": "Underhook: Ellbogen in 3 s schließen",
       "rule": "Underhook kassiert: Ellbogen innerhalb 3 s schließen, dann verfällt der Punkt."
     },
     {
       "durationSec": 120,
+      "short": "Keine Hände an den Kopf, Stirn als Frame",
       "rule": "Keine Hände an den Kopf. Stirn als Frame gegen Schulter oder Brust erlaubt."
     }
   ],

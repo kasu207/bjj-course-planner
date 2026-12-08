@@ -12,9 +12,10 @@ Wie Spiele, Einheiten und Prinzipien geschrieben werden. Das Schema in
 | `durationLabel` | Zeitangabe als Text, z. B. `12 min`. |
 | `plannedMin` | Geplante Minuten inklusive Erklären und Partnerwechsel. Daraus entstehen die Uhrzeiten im Ablauf; die Summe aller Spiele einer Einheit muss `durationMin + rollingMin` ergeben. |
 | `lead` | Ein Satz: Was lernen die Spieler durch dieses Spiel? |
-| `setup` | Startposition und Ausgangslage. |
+| `briefing` | 3–5 Stichpunkte, je höchstens 44 Zeichen. Das ist die Ansage, die groß unter der Uhr steht und vom Boden aus im Stehen gelesen wird. Keine ganzen Sätze, Zahlen statt Wörter („Sweep = 2“). |
+| `setup` | Startposition und Ausgangslage (ausführlich, nur in den Details). |
 | `roles` | Genau zwei Rollen mit Label und Siegbedingung. Meist `B · Top-Player` und `A · Bottom-Player`. |
-| `rounds` | Je Runde Dauer in Sekunden, die Regel dieser Runde, optional `switchAtSec` (Wechsel Top/Bottom innerhalb der Runde), `restSec` und `prepSec` (Vorlauf nach Start, Standard 10 s). Diese Werte sind der Standard; der Trainer kann sie in der App pro Gerät anpassen (ADR 0005). Ohne `restSec` hält der Timer nach der Runde an, damit der Trainer die Leitfrage stellt; mit `restSec` läuft eine Erholung und danach automatisch die nächste Runde (Rolling). |
+| `rounds` | Je Runde Dauer in Sekunden, `short` (Kurzregel, höchstens 44 Zeichen, steht groß unter der Uhr), die ausführliche Regel `rule` (Details), optional `switchAtSec` (Wechsel Top/Bottom innerhalb der Runde), `restSec` und `prepSec` (Vorlauf nach Start, Standard 10 s). Diese Werte sind der Standard; der Trainer kann sie in der App pro Gerät anpassen (ADR 0005). Ohne `restSec` hält der Timer nach der Runde an, damit der Trainer die Leitfrage stellt; mit `restSec` läuft eine Erholung und danach automatisch die nächste Runde (Rolling). |
 | `rotation` | Optional, z. B. `Partnerwechsel nach jeder Runde`; erscheint unter der Rundenregel. |
 | `principles` | ids aus `content/principles.json`. |
 | `constraintLevers` | `task`, `environment`, `individual`: welche Hebel das Spiel nutzt. |

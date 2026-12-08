@@ -7,10 +7,18 @@ import { clockView, questionFor, shortName } from "./render.ts";
 const game = {
   title: "Spiel 2 – Drei Ziele",
   lead: "Lead",
-  rounds: [{ durationSec: 10, rule: "R1", switchAtSec: 5 }, { durationSec: 10, rule: "R2" }],
+  briefing: ["B1", "B2", "B3"],
+  rounds: [
+    { durationSec: 10, short: "S1", rule: "R1", switchAtSec: 5 },
+    { durationSec: 10, short: "S2", rule: "R2" },
+  ],
   questions: ["Q1", "Q2"],
 } as Game;
-const next = { start: "19:26", end: "19:38", game: { ...game, title: "Spiel 3 – Hüfte auf die Matte" } } as PlanSlot;
+const next = {
+  start: "19:26",
+  end: "19:38",
+  game: { ...game, title: "Spiel 3 – Hüfte auf die Matte", briefing: ["N1", "N2", "N3"] },
+} as PlanSlot;
 
 describe("clock view", () => {
   it("strips the game number for the plan strip", () => {
@@ -35,9 +43,23 @@ describe("clock view", () => {
     const end = advance(second, 10_000).state;
     expect(clockView(end, game, false, false, next)).toMatchObject({
       phase: "Spiel beendet",
-      cueText: "Hüfte auf die Matte",
       primary: "Weiter: Hüfte auf die Matte",
+      now: { label: "Nächstes Spiel · 19:26 · Hüfte auf die Matte", lines: ["N1", "N2", "N3"] },
     });
     expect(clockView(end, game, false, false, undefined).primary).toBe("Nochmal von vorn");
+  });
+
+  it("shows the briefing before a game and short rules once it runs", () => {
+    const ready = initTimer(game.rounds);
+    expect(clockView(ready, game, false, false, next).now).toMatchObject({ label: "Ansage · Drei Ziele", lines: ["B1", "B2", "B3"] });
+    const running = start(ready).state;
+    const view = clockView(running, game, true, false, next);
+    expect(view.now).toMatchObject({ label: "Runde 1", lines: ["S1"] });
+    expect(view.next).toMatchObject({ label: "Danach Runde 2", lines: ["S2"] });
+  });
+
+  it("points 'next' at the next game during the last round", () => {
+    const last = start(initTimer(game.rounds, 1)).state;
+    expect(clockView(last, game, true, false, next).next.lines).toEqual(["N1", "N2", "N3"]);
   });
 });

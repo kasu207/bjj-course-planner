@@ -12,6 +12,7 @@ Lege ein neues Spiel für die Bibliothek an. Ausgangsidee: $ARGUMENTS
 3. Kläre nur, was du nicht ableiten kannst (Gi oder No-Gi, Zielgruppe, Dauer). Sonst übernimm
    die Annahmen aus der zuletzt geplanten Einheit in `content/sessions/`.
 4. Schreibe `content/games/<id>.json`:
+   - `briefing`: 3–5 Stichpunkte, je höchstens 44 Zeichen, lesbar vom Boden aus. Pro Runde `short` (höchstens 44 Zeichen) und die ausführliche `rule`.
    - Siegbedingung für beide Rollen, Runden mit Progression (vom engen zum offenen Spiel).
    - Genau ein Constraint-Hebel pro Rundenwechsel.
    - Leitfragen, Trainer-Tipps, Anpassungen für Anfänger und Fortgeschrittene, Sicherheit,

@@ -5,6 +5,12 @@
   "durationLabel": "Warm-up · 6 min",
   "plannedMin": 6,
   "lead": "Bottom-Player setzen die Füße wie Hände ein und halten den Top-Player vor den Knien, ohne Hände.",
+  "briefing": [
+    "A liegt, Hände auf der Brust",
+    "B läuft um A, tippt die Schulter",
+    "A dreht auf der Hüfte, Knie zu B",
+    "Kein Treten, nur drücken"
+  ],
   "setup": "A liegt auf dem Rücken, B steht außerhalb der Beinreichweite.",
   "roles": [
     {
@@ -19,16 +25,19 @@
   "rounds": [
     {
       "durationSec": 90,
+      "short": "B nur gehen",
       "switchAtSec": 45,
       "rule": "B geht nur um A herum."
     },
     {
       "durationSec": 90,
+      "short": "B darf Füße wegschieben",
       "switchAtSec": 45,
       "rule": "B darf A's Füße mit den Händen wegschieben."
     },
     {
       "durationSec": 90,
+      "short": "A darf Füße an Hüfte und Knie",
       "switchAtSec": 45,
       "rule": "A darf B's Hüfte oder Knieinnenseite mit den Füßen berühren und wegdrücken."
     }
