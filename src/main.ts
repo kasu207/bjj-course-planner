@@ -25,7 +25,7 @@ import {
 } from "./timer/durations.ts";
 import { advance, goToRound, initTimer, start, WARNING_MS, type TimerEvent, type TimerState } from "./timer/engine.ts";
 import { clock } from "./ui/format.ts";
-import { clockView, gameCard, peekBar, pickerWhen, pips, planStrip, roundList, sessionOptions, statusText, type RoundRow } from "./ui/render.ts";
+import { clockView, gameCard, glanceList, peekBar, pickerWhen, pips, planStrip, roundList, sessionOptions, statusText, type RoundRow } from "./ui/render.ts";
 
 registerSW({ immediate: true });
 
@@ -53,6 +53,9 @@ let editing = false;
 /** Game shown in the card. Differs from gameIndex while the coach previews another game. */
 let viewIndex = 0;
 let loadArmed = false;
+/** Under the clock: the current round, or what to announce next. Remembered per device. */
+let glanceMode: "now" | "next" = readPref<string>("bjj.glance", "now") === "next" ? "next" : "now";
+let paintedGlance = "";
 
 /** Anything that would be lost by resetting: a count-in, a round or a rest, running or paused. */
 const timerBusy = () => running || timer.phase === "prep" || timer.phase === "work" || timer.phase === "rest";
@@ -173,7 +176,7 @@ function previewGame(index: number): void {
   }));
   const card = $("game");
   card.classList.add("peek");
-  card.innerHTML = peekBar(games[gameIndex]!, timer.index + 1) + gameCard(game, plan[index]!, index + 1, games.length, principles, rows, DEFAULT_PREP_SEC);
+  card.innerHTML = peekBar(games[gameIndex]!, timer.index + 1) + gameCard(game, plan[index]!, index + 1, games.length, principles, rows, DEFAULT_PREP_SEC, true);
   renderPlan();
   card.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -248,11 +251,7 @@ function paint(): void {
   $("round-label").textContent = `Runde ${timer.index + 1} von ${game.rounds.length}`;
   $("phase").textContent = view.phase;
   $("time").textContent = clock(timer.remainingMs);
-  $("cue-label").textContent = view.cueLabel;
-  $("cue-text").textContent = view.cueText;
-  const sub = $("cue-sub");
-  sub.textContent = view.cueSub;
-  sub.hidden = view.cueSub === "";
+  paintGlance(glanceMode === "now" ? view.now : view.next);
   $("go").textContent = view.primary;
   $("dock-go").textContent = view.primary;
   $("dock-time").textContent = clock(timer.remainingMs);
@@ -285,6 +284,28 @@ function paint(): void {
     $("pips").innerHTML = pips(game.rounds.length, timer.index);
     if (viewIndex === gameIndex) document.querySelectorAll("#round-list > li > button, #round-list > li.edit-row").forEach((b, i) => b.classList.toggle("cur", i === timer.index));
   }
+}
+
+function paintGlance(g: { label: string; lines: string[]; sub: string }): void {
+  // Rebuild only on change: the panel is also a tap target and must not flicker under a finger.
+  const key = `${glanceMode}|${g.label}|${g.lines.join("|")}|${g.sub}`;
+  if (key === paintedGlance) return;
+  paintedGlance = key;
+  $("glance-label").textContent = g.label;
+  const list = $("glance-list");
+  list.innerHTML = glanceList(g);
+  list.classList.toggle("single", g.lines.length === 1);
+  const sub = $("glance-sub");
+  sub.textContent = g.sub;
+  sub.hidden = g.sub === "";
+  $("mode-now").setAttribute("aria-pressed", String(glanceMode === "now"));
+  $("mode-next").setAttribute("aria-pressed", String(glanceMode === "next"));
+}
+
+function setGlanceMode(mode: "now" | "next"): void {
+  glanceMode = mode;
+  writePref("bjj.glance", mode);
+  paint();
 }
 
 function paintSchedule(): void {
@@ -345,6 +366,8 @@ function run(): void {
   interval = window.setInterval(tick, 200);
   if (!wake.wanted) void wake.enable();
   paint();
+  // Once the clock runs the phone goes down on the mat: show time and glance, not the header.
+  $("clock").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function stop(): void {
@@ -464,6 +487,16 @@ $("sound").addEventListener("click", () => {
   paintSound();
 });
 
+$("mode-now").addEventListener("click", () => setGlanceMode("now"));
+$("mode-next").addEventListener("click", () => setGlanceMode("next"));
+$("glance-body").addEventListener("click", () => setGlanceMode(glanceMode === "now" ? "next" : "now"));
+$("glance-body").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    setGlanceMode(glanceMode === "now" ? "next" : "now");
+  }
+});
+
 $("dock-jump").addEventListener("click", () => $("clock").scrollIntoView({ behavior: "smooth", block: "start" }));
 // The dock only shows while the big clock is off screen, so time and the main action are never out of reach.
 const clockObserver = new IntersectionObserver(([entry]) => {
@@ -473,7 +506,7 @@ clockObserver.observe($("clock"));
 
 document.addEventListener("keydown", (e) => {
   // Space on a focused control already activates it; handling it here too would toggle twice.
-  if (e.code !== "Space" || (e.target as HTMLElement).closest("button, select, input, summary, a")) return;
+  if (e.code !== "Space" || (e.target as HTMLElement).closest("button, select, input, summary, a, [role=button]")) return;
   e.preventDefault();
   primaryAction();
 });

@@ -6,6 +6,12 @@ const EVENING_BEFORE = new Date(2026, 11, 6, 20, 0);
 /** Default count-in after tapping Start (DEFAULT_PREP_SEC). */
 const PREP = 10_000;
 
+/** Details are folded by default; tests that edit times or jump rounds unfold them first. */
+async function openDetails(page: Page) {
+  const details = page.locator("#game .details");
+  if ((await details.getAttribute("open")) === null) await page.locator("#game .details > summary").click();
+}
+
 async function open(page: Page, at = EVENING_BEFORE) {
   await page.clock.install({ time: at });
   await page.goto("/");
@@ -42,8 +48,9 @@ test("stops between rounds and shows the guiding question", async ({ page }) => 
   await page.locator("#go").click();
   await page.clock.runFor(PREP + 91_000);
   await expect(page.locator("#phase")).toHaveText("Runde 2 bereit");
-  await expect(page.locator("#cue-label")).toHaveText("Leitfrage");
-  await expect(page.locator("#cue-text")).toHaveText("Wo war dein Knie, kurz bevor er durchkam?");
+  await expect(page.locator("#glance-label")).toHaveText("Runde 2");
+  await expect(page.locator("#glance-list")).toHaveText("B darf Füße wegschieben");
+  await expect(page.locator("#glance-sub")).toHaveText("Frage: Wo war dein Knie, kurz bevor er durchkam?");
   await expect(page.locator("#go")).toHaveText("Runde 2 starten");
   await expect(page.locator("#time")).toHaveText("1:30");
 });
@@ -87,6 +94,7 @@ test("space toggles the timer exactly once, also with the button focused", async
 test("shows a dock with time and the main action once the clock scrolls away", async ({ page }) => {
   await open(page);
   await expect(page.locator("#dock")).toBeHidden();
+  await openDetails(page);
   await page.locator("#game .sec").last().scrollIntoViewIfNeeded();
   await expect(page.locator("#dock")).toBeVisible();
   await page.locator("#dock-go").click();
@@ -123,6 +131,7 @@ test("round length can be adjusted on the phone and survives a reload", async ({
   await expect(page.locator("#time")).toHaveText("2:00");
   await expect(page.locator("#adjust-label")).toContainText("statt 1:30");
 
+  await openDetails(page);
   await page.locator("#edit-times").click();
   await page.locator("[data-step='durationSec'][data-round-edit='1'][data-delta='-15']").click();
   await expect(page.locator(".step-input[data-field='durationSec'][data-round-edit='1']")).toHaveValue("1:15");
@@ -138,6 +147,7 @@ test("round length can be adjusted on the phone and survives a reload", async ({
 
   await page.locator("#go").click();
   await page.locator("#reset").click();
+  await openDetails(page);
   await page.locator("#edit-times").click();
   await page.locator("#reset-times").click();
   await expect(page.locator("#time")).toHaveText("1:30");
@@ -148,6 +158,7 @@ test("a running round keeps its length when adjusted", async ({ page }) => {
   await open(page);
   await page.locator("#go").click();
   await expect(page.locator("#adjust")).toBeHidden();
+  await openDetails(page);
   await page.locator("#edit-times").click();
   await page.locator("[data-step='durationSec'][data-round-edit='0'][data-delta='15']").click();
   await expect(page.locator("#toast")).toBeVisible();
@@ -168,6 +179,7 @@ test("counts in before a round and the count-in is adjustable per round", async 
 
   await page.locator("#go").click();
   await page.locator("#reset").click();
+  await openDetails(page);
   await page.locator("#edit-times").click();
   const prep = page.locator(".step-input[data-field='prepSec'][data-round-edit='0']");
   await prep.fill("0");
@@ -179,6 +191,7 @@ test("counts in before a round and the count-in is adjustable per round", async 
 
 test("a round length can be typed directly, e.g. four minutes", async ({ page }) => {
   await open(page);
+  await openDetails(page);
   await page.locator("#edit-times").click();
   const input = page.locator(".step-input[data-field='durationSec'][data-round-edit='0']");
   await input.fill("4");
@@ -218,6 +231,7 @@ test("tapping a round while the clock runs keeps the round going", async ({ page
   await open(page);
   await page.locator("#go").click();
   await page.clock.runFor(PREP + 10_000);
+  await openDetails(page);
   await page.locator("#round-list [data-round='2']").click();
   await expect(page.locator("#toast")).toContainText("Runde läuft weiter");
   await expect(page.locator("#round-label")).toHaveText("Runde 1 von 3");
@@ -237,4 +251,32 @@ test("loading a previewed game needs a second tap while a round is in progress",
   await page.locator("#peek-load").click();
   await expect(page.locator("#game h2")).toHaveText("Kopf & Ellbogen");
   await expect(page.locator("#phase")).toHaveText("Bereit");
+});
+
+test("floor view: briefing before the game, toggle between now and next while running", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#glance-label")).toHaveText("Ansage · Füße folgen");
+  await expect(page.locator("#glance-list li")).toHaveCount(4);
+  await page.locator("#go").click();
+  await page.clock.runFor(PREP + 5_000);
+  await expect(page.locator("#glance-list")).toHaveText("B nur gehen");
+  await page.locator("#glance-body").click();
+  await expect(page.locator("#mode-next")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#glance-label")).toHaveText("Danach Runde 2");
+  await page.reload();
+  await expect(page.locator("#mode-next")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("details stay folded until asked for", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#game .details")).not.toHaveAttribute("open", "");
+  await expect(page.locator("#game .safety")).toBeHidden();
+  await page.locator("#game .details > summary").click();
+  await expect(page.locator("#game .safety")).toBeVisible();
+});
+
+test("glance text is large enough to read from standing height", async ({ page }) => {
+  await open(page);
+  const size = await page.locator("#glance-list li").first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(size).toBeGreaterThanOrEqual(24);
 });

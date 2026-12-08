@@ -5,6 +5,12 @@
   "durationLabel": "12 min",
   "plannedMin": 12,
   "lead": "Der Bottom-Player hat immer mindestens einen Fuß an einem Ziel: Bizeps/Ellbogeninnenseite, Hüfte, Knieinnenseite.",
+  "briefing": [
+    "A unten, immer 1 Fuß am Ziel",
+    "Ziele: Bizeps, Hüfte, Knieinnenseite",
+    "B: Brust 3 s auf Torso = Pass",
+    "2 s ohne Ziel = Punkt für B"
+  ],
   "setup": "A unten in Open Guard, beide Füße an Zielen. B kniet oder steht davor.",
   "roles": [
     {
@@ -19,18 +25,22 @@
   "rounds": [
     {
       "durationSec": 120,
+      "short": "B kniet, führt mit den Armen",
       "rule": "B kniet und führt mit dem Oberkörper. A darf Wrist Control nutzen. Upper-Body-Guards."
     },
     {
       "durationSec": 120,
+      "short": "Wie Runde 1, Rollen tauschen",
       "rule": "Wie Runde 1, Top/Bottom getauscht."
     },
     {
       "durationSec": 120,
+      "short": "B steht, führt mit den Beinen",
       "rule": "B steht und führt mit den Beinen, darf Füße wegschieben, Oberkörper nicht greifen. Lower-Body-Guards: DLR, RDLR, X-Guard."
     },
     {
       "durationSec": 120,
+      "short": "Wie Runde 3, Rollen tauschen",
       "rule": "Wie Runde 3, Top/Bottom getauscht."
     }
   ],

@@ -5,6 +5,12 @@
   "durationLabel": "3 min + 30 min",
   "plannedMin": 33,
   "lead": "Das Rolling ist der Test: Tauchen die Prinzipien ohne Punkteregeln und Ansage auf?",
+  "briefing": [
+    "Kreis: 1 Prinzip, das geklappt hat",
+    "Fokus-Prinzip still wählen",
+    "5 × 5 min, 1 min Pause",
+    "Du beobachtest Runde 1 und 2"
+  ],
   "setup": "Abschluss im Kreis: Jeder nennt ein Prinzip, das funktioniert hat. Jeder wählt still ein Fokus-Prinzip und sagt es nur dir.",
   "roles": [
     {
@@ -19,26 +25,31 @@
   "rounds": [
     {
       "durationSec": 300,
+      "short": "Rolling, du beobachtest",
       "restSec": 60,
       "rule": "Rolling Runde 1 · du beobachtest"
     },
     {
       "durationSec": 300,
+      "short": "Rolling, du beobachtest",
       "restSec": 60,
       "rule": "Rolling Runde 2 · du beobachtest"
     },
     {
       "durationSec": 300,
+      "short": "Rolling",
       "restSec": 60,
       "rule": "Rolling Runde 3"
     },
     {
       "durationSec": 300,
+      "short": "Rolling",
       "restSec": 60,
       "rule": "Rolling Runde 4"
     },
     {
       "durationSec": 300,
+      "short": "Rolling",
       "rule": "Rolling Runde 5"
     }
   ],

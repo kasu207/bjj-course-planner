@@ -5,6 +5,12 @@
   "durationLabel": "7 min",
   "plannedMin": 7,
   "lead": "Offenes Spiel von den Knien. Jedes Prinzip zählt einen Punkt, die halbe Gruppe beobachtet und zählt.",
+  "briefing": [
+    "2 Paare rollen, 2 Paare zählen",
+    "Start auf den Knien, kein Reset",
+    "Je 1 Punkt pro Prinzip",
+    "Keine Submissions"
+  ],
   "setup": "2 Paare rollen, 2 Paare beobachten mit Strichliste. Wechsel nach 3 Minuten. Kein Reset, keine Submissions.",
   "roles": [
     {
@@ -19,10 +25,12 @@
   "rounds": [
     {
       "durationSec": 180,
+      "short": "Gruppe 1 rollt, Gruppe 2 zählt",
       "rule": "Gruppe 1 rollt, Gruppe 2 zählt."
     },
     {
       "durationSec": 180,
+      "short": "Gruppe 2 rollt, Gruppe 1 zählt",
       "rule": "Gruppe 2 rollt, Gruppe 1 zählt."
     }
   ],

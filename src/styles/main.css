@@ -1,4 +1,6 @@
-/* Look: the scoreboard at the edge of the mat.
+/* Look: the scoreboard lying at the edge of the mat, read standing at about 1.5 m.
+   - Always dark: hall lights glare less on a dark screen, and white on navy reads fastest.
+   - Under the clock only short bullets, at a size that reads from standing height.
    - The clock is the hero and reads from two metres: one huge number, one line of rule.
    - Colour carries state, so the coach sees the phase without reading:
      mat blue = running, signal orange = switch now, slate = recovery, green = game over.
@@ -6,7 +8,7 @@
    - Phone first; wider screens only get more air, never more chrome. */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
   --bg: light-dark(#eef2f7, #061426);
   --card: light-dark(#ffffff, #0c2240);
   --ink: light-dark(#0b1a2c, #edf2f8);
@@ -26,12 +28,11 @@
   --text: "Barlow", system-ui, sans-serif;
   --pad: max(16px, env(safe-area-inset-left));
 }
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
+:root, :root[data-theme] { color-scheme: dark; }
 
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 var(--text); overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 19px/1.5 var(--text); overflow-x: clip; }
 h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
 p { margin: 0; }
 button, select { font: 600 17px var(--text); color: inherit; }
@@ -45,11 +46,11 @@ button, select, .picker { touch-action: manipulation; -webkit-tap-highlight-colo
 
 /* ---------- Top bar: which session, and the two switches the coach needs ---------- */
 .bar { background: var(--navy); color: var(--mat-ink); padding-top: env(safe-area-inset-top); }
-.bar-in { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px var(--pad); }
+.bar-in { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 4px; padding: 4px var(--pad); }
 .picker { position: relative; flex: 1; display: grid; padding: 4px 0; cursor: pointer; }
 .picker-when { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mat-mute); font-weight: 600; white-space: nowrap; overflow: hidden; }
 .picker-when > span:last-child { overflow: hidden; text-overflow: ellipsis; }
-.picker-what { display: flex; align-items: center; gap: 4px; font-family: var(--display); font-size: 22px; font-weight: 800; line-height: 1.1; }
+.picker-what { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 20px; font-weight: 800; line-height: 1.1; }
 .picker-what > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The native select sits invisibly on top: the OS picker is the best list UI a phone has. */
 .picker select { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 16px; }
@@ -65,10 +66,10 @@ button, select, .picker { touch-action: manipulation; -webkit-tap-highlight-colo
 
 /* ---------- Plan strip: the evening at a glance, sticky so switching games is one tap ---------- */
 .plan { position: sticky; top: 0; z-index: 10; background: var(--navy); border-top: 1px solid #16345a; }
-.plan-in { list-style: none; margin: 0 auto; max-width: 980px; padding: 8px var(--pad) 10px; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.plan-in { list-style: none; margin: 0 auto; max-width: 980px; padding: 6px var(--pad) 8px; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
 .plan-in::-webkit-scrollbar { display: none; }
 .plan-in li { flex: none; scroll-snap-align: start; }
-.slot { display: grid; text-align: left; gap: 0; min-height: 52px; padding: 6px 12px; border-radius: 10px; background: #13305a; color: var(--mat-ink); max-width: 46vw; }
+.slot { display: grid; text-align: left; gap: 0; min-height: 48px; padding: 4px 12px; border-radius: 10px; background: #13305a; color: var(--mat-ink); max-width: 46vw; }
 .slot-time { font-size: 13px; color: var(--mat-mute); font-weight: 600; display: flex; align-items: center; gap: 4px; }
 .slot-name { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slot.cur { background: var(--sig); color: var(--sig-ink); }
@@ -79,13 +80,16 @@ button, select, .picker { touch-action: manipulation; -webkit-tap-highlight-colo
 
 /* ---------- Clock: the hero ---------- */
 main { max-width: 980px; margin: 0 auto; padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
-.clock { --state: var(--mat); background: var(--state); color: var(--mat-ink); padding: 14px var(--pad) 18px; display: grid; gap: 10px; transition: background-color 0.25s; }
+/* The sticky plan strip covers the top; scroll the clock just below it. */
+.clock { scroll-margin-top: 62px; }
+.clock { --state: var(--mat); background: var(--state); color: var(--mat-ink); padding: 10px var(--pad) 16px; display: grid; gap: 10px; transition: background-color 0.25s; }
 .clock[data-phase="rest"] { --state: var(--rest); }
 .clock[data-phase="prep"] { --state: #4a3a06; }
 .clock[data-phase="prep"] .time { color: var(--sig); }
 .clock[data-phase="done"] { --state: var(--done); }
 .clock.flash { --state: var(--warn); }
-.clock-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; color: var(--mat-mute); font-weight: 600; }
+.clock-top { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--mat-mute); font-weight: 600; flex-wrap: wrap; }
+.clock-top .sched { margin-left: auto; }
 .rounds-meta { display: flex; align-items: center; gap: 10px; }
 .pips { display: flex; gap: 5px; }
 .pips i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
@@ -93,9 +97,9 @@ main { max-width: 980px; margin: 0 auto; padding-bottom: calc(104px + env(safe-a
 .pips i.now { background: var(--sig); }
 .sched { white-space: nowrap; }
 .sched.late { color: var(--sig); }
-.phase { justify-self: center; font-weight: 600; font-size: 16px; padding: 3px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
-.clock.flash .phase { font-family: var(--display); font-size: clamp(30px, 10vw, 48px); font-weight: 800; background: transparent; padding: 0; }
-.time { font-family: var(--display); font-weight: 800; text-align: center; line-height: 0.88; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; font-size: min(40vw, 30svh, 280px); white-space: nowrap; }
+.phase { font-weight: 700; font-size: 17px; padding: 3px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: var(--mat-ink); }
+.clock.flash .phase { font-family: var(--display); font-size: clamp(28px, 9vw, 44px); font-weight: 800; background: transparent; padding: 0; }
+.time { font-family: var(--display); font-weight: 800; text-align: center; line-height: 0.88; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; font-size: min(40vw, 25svh, 300px); white-space: nowrap; }
 .clock.hot .time { color: var(--sig); }
 .clock[data-phase="done"] .time { opacity: 0.3; }
 .track { position: relative; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
@@ -103,15 +107,25 @@ main { max-width: 980px; margin: 0 auto; padding-bottom: calc(104px + env(safe-a
 .clock.hot .fill { background: var(--sig); }
 .mark { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--sig); }
 /* Quick adjust only before a round starts: changing a running round would make the clock lie. */
-.adjust { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; text-align: center; font-size: 15px; color: var(--mat-mute); font-weight: 600; }
+.adjust { margin-top: 4px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; text-align: center; font-size: 15px; color: var(--mat-mute); font-weight: 600; }
 .adjust .ghost { min-width: 76px; min-height: 44px; padding: 6px 10px; font-size: 16px; }
 .adjust[hidden] { display: none; }
 .adjust small { display: block; font-size: 13px; font-weight: 600; }
 .adjust .changed { background: transparent; color: var(--sig); padding: 0; margin-left: 4px; font-size: 15px; }
-.cue { display: grid; gap: 4px; min-height: 84px; padding-top: 4px; }
-.cue-label { font-size: 14px; font-weight: 600; color: var(--mat-mute); }
-.cue-text { font-size: clamp(20px, 5.4vw, 26px); line-height: 1.3; font-weight: 600; text-wrap: pretty; }
-.cue-sub { font-size: 16px; color: var(--mat-mute); }
+/* Glance panel: the part of the screen the coach actually reads from standing height. */
+.glance { display: grid; gap: 10px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(0, 0, 0, 0.25); }
+.seg button { min-height: 44px; font-size: 18px; background: transparent; color: var(--mat-mute); border-radius: 10px; }
+.seg button[aria-pressed="true"] { background: var(--mat-ink); color: var(--navy); }
+.glance-body { display: grid; gap: 6px; text-align: left; cursor: pointer; border-radius: 14px; padding: 2px; min-height: 120px; align-content: start; -webkit-tap-highlight-color: transparent; }
+.glance-label { font-size: 20px; font-weight: 600; color: var(--mat-mute); line-height: 1.25; }
+.glance-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.glance-list li { position: relative; padding-left: 24px; font-size: clamp(24px, 6.6vw, 36px); line-height: 1.15; font-weight: 700; text-wrap: balance; }
+.glance-list li::before { content: ""; position: absolute; left: 2px; top: 0.42em; width: 12px; height: 12px; border-radius: 3px; background: var(--sig); }
+.glance-list.single li { padding-left: 0; font-size: clamp(30px, 8.4vw, 44px); }
+.glance-list.single li::before { display: none; }
+.glance-sub { font-size: 22px; line-height: 1.3; color: var(--mat-mute); font-weight: 600; }
+.glance-sub[hidden] { display: none; }
 .ctl { display: grid; gap: 8px; }
 .primary { min-height: 64px; font-size: 22px; background: var(--sig); color: var(--sig-ink); border-radius: 14px; }
 .primary:active { transform: translateY(1px); }
@@ -121,9 +135,19 @@ main { max-width: 980px; margin: 0 auto; padding-bottom: calc(104px + env(safe-a
 
 /* ---------- Game card: ordered like a coach uses it ---------- */
 .game { background: var(--card); margin: 12px; border-radius: 16px; padding: 18px; border: 1px solid var(--line); }
+.briefing { list-style: none; margin: 14px 0 6px; padding: 0; display: grid; gap: 8px; }
+.briefing li { position: relative; padding-left: 24px; font-size: 26px; line-height: 1.2; font-weight: 700; }
+.briefing li::before { content: ""; position: absolute; left: 2px; top: 0.42em; width: 11px; height: 11px; border-radius: 3px; background: var(--sig); }
+.details { margin-top: 14px; }
+.details > summary { list-style: none; display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: 14px; background: #13305a; font-family: var(--display); font-size: 22px; font-weight: 800; cursor: pointer; }
+.details > summary::-webkit-details-marker { display: none; }
+.details[open] > summary { background: transparent; box-shadow: inset 0 0 0 2px #1d3d68; margin-bottom: 8px; }
+.details > summary::after { content: "einblenden"; font-family: var(--text); font-size: 15px; font-weight: 600; color: var(--mute); margin-left: 10px; }
+.details[open] > summary::after { content: "ausblenden"; }
+.ok { margin-top: 12px; }
 .game-kicker { font-size: 14px; font-weight: 600; color: var(--mute); }
 .game h2 { font-size: clamp(30px, 8vw, 40px); font-weight: 800; margin-top: 2px; text-wrap: balance; }
-.lead { margin-top: 8px; font-size: 17px; color: var(--mute); max-width: 62ch; }
+.lead { margin-top: 8px; font-size: 19px; color: var(--mute); max-width: 62ch; }
 .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; }
 .chips li { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 3px 10px; background: light-dark(#e8eef6, #12305a); color: light-dark(#29415f, #c3d4ea); }
 .sec { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
@@ -162,7 +186,7 @@ main { max-width: 980px; margin: 0 auto; padding-bottom: calc(104px + env(safe-a
 .peek-actions .primary { min-height: 52px; font-size: 18px; }
 .game.peek #edit-times { display: none; }
 .game.peek .rounds > li > button { cursor: default; }
-.q { font-family: var(--display); font-size: 22px; font-weight: 600; line-height: 1.2; }
+.q { font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.2; }
 .game ul.list { margin: 0; padding-left: 20px; }
 .game ul.list li + li { margin-top: 6px; }
 .notes summary { font-family: var(--display); font-size: 22px; font-weight: 800; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
@@ -194,17 +218,18 @@ main { max-width: 980px; margin: 0 auto; padding-bottom: calc(104px + env(safe-a
   .plan-in { padding-block: 6px; }
   .slot { min-height: 40px; padding: 4px 10px; }
   .slot-time { display: none; }
-  .clock { min-height: calc(100svh - 52px); padding: 10px max(20px, env(safe-area-inset-left)) 12px max(20px, env(safe-area-inset-right)); grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: "top top" "time phase" "time cue" "track ctl"; grid-template-rows: auto auto 1fr auto; column-gap: 28px; row-gap: 8px; align-items: center; }
+  .clock { min-height: calc(100svh - 52px); padding: 10px max(20px, env(safe-area-inset-left)) 12px max(20px, env(safe-area-inset-right)); grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: "top top" "time glance" "track glance" "ctl glance"; grid-template-rows: auto 1fr auto auto; column-gap: 28px; row-gap: 8px; align-items: center; }
   .clock-top { grid-area: top; }
-  .phase { grid-area: phase; justify-self: start; }
-  .time { grid-area: time; font-size: min(22vw, 44svh); }
+  .time { grid-area: time; font-size: min(20vw, 36svh); }
   .track { grid-area: track; }
   .adjust { display: none; }
-  .cue { grid-area: cue; min-height: 0; align-self: start; }
-  .cue-text { font-size: 20px; }
+  .glance { grid-area: glance; align-self: start; max-height: calc(100svh - 120px); overflow: auto; }
+  .glance-body { min-height: 0; }
+  .glance-list li { font-size: 24px; }
+  .glance-list.single li { font-size: 28px; }
   .ctl { grid-area: ctl; grid-template-columns: 1fr; gap: 6px; }
-  .primary { min-height: 48px; font-size: 20px; }
-  .ctl-row button { min-height: 44px; padding-block: 6px; }
+  .primary { min-height: 46px; font-size: 20px; }
+  .ctl-row button { min-height: 44px; padding-block: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

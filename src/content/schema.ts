@@ -9,6 +9,11 @@ const id = z
 
 const text = z.string().trim().min(1);
 
+// Read from the floor at about 1.5 m while pairs are working: one glance, one line.
+// The limit keeps every bullet on a single line of the large glance view.
+export const GLANCE_MAX = 44;
+const glanceLine = text.max(GLANCE_MAX, `keep glance lines at most ${GLANCE_MAX} characters so they fit one line on the floor view`);
+
 export const constraintLever = z.enum(["task", "environment", "individual"]);
 
 export const principleSchema = z
@@ -22,6 +27,7 @@ export const principleSchema = z
 export const roundSchema = z
   .object({
     durationSec: z.number().int().positive(),
+    short: glanceLine,
     rule: text,
     switchAtSec: z.number().int().positive().optional(),
     // Count-in before the round; without it the app default applies (see src/timer/durations.ts).
@@ -46,6 +52,7 @@ export const gameSchema = z
     // the session schedule is built from these, so it matches the clock on the wall.
     plannedMin: z.number().int().positive(),
     lead: text,
+    briefing: z.array(glanceLine).min(3).max(5),
     setup: text,
     roles: z.tuple([roleSchema, roleSchema]),
     rounds: z.array(roundSchema).min(1),

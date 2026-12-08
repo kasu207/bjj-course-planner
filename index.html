@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b2342">
+  <meta name="color-scheme" content="dark">
   <meta name="description" content="Kursplaner und Rundentimer für BJJ-Konzeptspiele">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -25,8 +26,8 @@
   <header class="bar">
     <div class="bar-in">
       <label class="picker">
-        <span class="picker-when"><span class="status" id="session-status"></span><span id="session-when">Einheit</span></span>
-        <span class="picker-what"><span id="session-title">Lade …</span><svg class="ico sm" aria-hidden="true"><use href="#i-chev"/></svg></span>
+        <span class="picker-what"><span class="status" id="session-status"></span><span id="session-title">Lade …</span><svg class="ico sm" aria-hidden="true"><use href="#i-chev"/></svg></span>
+        <span class="picker-when" id="session-when">Einheit</span>
         <select id="session" aria-label="Einheit wählen"></select>
       </label>
       <button type="button" class="icon-btn" id="sound" aria-pressed="true" aria-label="Ton"><svg class="ico" aria-hidden="true"><use id="sound-icon" href="#i-sound-on"/></svg></button>
@@ -39,28 +40,34 @@
   <main>
     <section class="clock" id="clock" data-phase="ready" aria-label="Rundentimer">
       <div class="clock-top">
+        <p class="phase" id="phase">Bereit</p>
         <div class="rounds-meta"><span id="round-label">Runde 1 von 1</span><span class="pips" id="pips" aria-hidden="true"></span></div>
         <span class="sched" id="sched"></span>
       </div>
-      <p class="phase" id="phase">Bereit</p>
       <div class="time" id="time">0:00</div>
       <div class="track" aria-hidden="true"><div class="fill" id="progress"></div><div class="mark" id="switch-mark" hidden></div></div>
-      <div class="adjust" id="adjust">
-        <button type="button" class="ghost" id="minus" aria-label="Diese Runde 15 Sekunden kürzer">−15 s</button>
-        <span id="adjust-label">Rundenzeit</span>
-        <button type="button" class="ghost" id="plus" aria-label="Diese Runde 15 Sekunden länger">+15 s</button>
-      </div>
-      <div class="cue">
-        <p class="cue-label" id="cue-label">Ansage</p>
-        <p class="cue-text" id="cue-text"></p>
-        <p class="cue-sub" id="cue-sub" hidden></p>
-      </div>
       <div class="ctl">
         <button type="button" class="primary" id="go">Start</button>
         <div class="ctl-row">
           <button type="button" class="ghost" id="prev" aria-label="Runde zurück">&lsaquo; Runde</button>
           <button type="button" class="ghost" id="reset">Reset</button>
           <button type="button" class="ghost" id="next" aria-label="Nächste Runde">Runde &rsaquo;</button>
+        </div>
+        <div class="adjust" id="adjust">
+        <button type="button" class="ghost" id="minus" aria-label="Diese Runde 15 Sekunden kürzer">−15 s</button>
+        <span id="adjust-label">Rundenzeit</span>
+        <button type="button" class="ghost" id="plus" aria-label="Diese Runde 15 Sekunden länger">+15 s</button>
+      </div>
+      </div>
+      <div class="glance" id="glance">
+        <div class="seg" role="group" aria-label="Anzeige unter der Uhr">
+          <button type="button" id="mode-now" aria-pressed="true">Jetzt</button>
+          <button type="button" id="mode-next" aria-pressed="false">Als Nächstes</button>
+        </div>
+        <div class="glance-body" id="glance-body" role="button" tabindex="0" aria-label="Zwischen Jetzt und Als Nächstes umschalten">
+          <p class="glance-label" id="glance-label"></p>
+          <ul class="glance-list" id="glance-list"></ul>
+          <p class="glance-sub" id="glance-sub" hidden></p>
         </div>
       </div>
     </section>

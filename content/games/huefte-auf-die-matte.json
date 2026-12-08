@@ -5,6 +5,12 @@
   "durationLabel": "12 min",
   "plannedMin": 12,
   "lead": "Aus einer Verbindung heraus die Hüfte des Top-Players auf die Matte bringen oder ein Stand-up machen.",
+  "briefing": [
+    "A unten mit einer Verbindung",
+    "Sweep = 2, Stand-up = 1",
+    "Nach dem Sweep rufen: Block oder Lift",
+    "B: Brust 3 s auf Torso = 2"
+  ],
   "setup": "A unten mit mindestens einer Verbindung, z. B. Fuß an der Hüfte plus Wrist Control oder Arm um ein Bein.",
   "roles": [
     {
@@ -19,18 +25,22 @@
   "rounds": [
     {
       "durationSec": 120,
+      "short": "B kniet",
       "rule": "B kniet. Naheliegend: Butterfly Guard, Half Guard."
     },
     {
       "durationSec": 120,
+      "short": "B kniet, Rollen tauschen",
       "rule": "Wie Runde 1, Top/Bottom getauscht."
     },
     {
       "durationSec": 120,
+      "short": "B steht",
       "rule": "B steht. Naheliegend: Fußziele an Knie und Hüfte, X-Guard, DLR."
     },
     {
       "durationSec": 120,
+      "short": "B steht, Rollen tauschen",
       "rule": "Wie Runde 3, Top/Bottom getauscht."
     }
   ],
